@@ -82,6 +82,7 @@ class PlaybackService : Service() {
     private var currentStationName: String = ""
     private var currentSongTitle: String = ""
     private var isTr = false
+    private var currentLang = "ru"
     private var metadataTimer: Timer? = null
 
     // Audio Focus & Headphone unplug
@@ -115,8 +116,7 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val locale = resources.configuration.locales.get(0).language
-        isTr = locale == "tr"
+        updateLanguage()
 
         initSslTrust()
         startLocalHttpsProxy()
@@ -685,7 +685,32 @@ class PlaybackService : Service() {
         }
     }
 
-    private fun getStr(ru: String, tr: String): String = if (isTr) tr else ru
+    private fun updateLanguage() {
+        try {
+            val sp = getSharedPreferences("radio_prefs", Context.MODE_PRIVATE)
+            val userLang = sp.getString("app_language", "system") ?: "system"
+            currentLang = if (userLang == "system") {
+                val sysLang = resources.configuration.locales.get(0).language.lowercase(Locale.ROOT)
+                when {
+                    sysLang.startsWith("tr") -> "tr"
+                    sysLang.startsWith("az") -> "az"
+                    sysLang.startsWith("en") -> "en"
+                    else -> "ru"
+                }
+            } else {
+                userLang
+            }
+            isTr = currentLang == "tr"
+        } catch (e: Exception) {
+            currentLang = "ru"
+            isTr = false
+        }
+    }
+
+    private fun getStr(ru: String, tr: String): String {
+        updateLanguage()
+        return LocalizationData.get(ru, tr, currentLang)
+    }
 
     private fun sendLocalBroadcast(intent: Intent) {
         intent.setPackage(packageName)

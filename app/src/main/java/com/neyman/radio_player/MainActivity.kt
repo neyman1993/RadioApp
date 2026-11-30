@@ -79,16 +79,33 @@ class MainActivity : AppCompatActivity() {
     private var preSettingsMode = "MAIN_MENU"
     private var currentCountryName = ""
     private var currentGenreName = ""
-    private val isTr: Boolean
+    private val currentLang: String
         get() {
-            if (!::settings.isInitialized) return Locale.getDefault().language.lowercase(Locale.ROOT).startsWith("tr")
+            if (!::settings.isInitialized) {
+                val sysLang = Locale.getDefault().language.lowercase(Locale.ROOT)
+                return when {
+                    sysLang.startsWith("tr") -> "tr"
+                    sysLang.startsWith("az") -> "az"
+                    sysLang.startsWith("en") -> "en"
+                    else -> "ru"
+                }
+            }
             val userLang = settings.getLanguage()
             return if (userLang == "system") {
-                Locale.getDefault().language.lowercase(Locale.ROOT).startsWith("tr")
+                val sysLang = Locale.getDefault().language.lowercase(Locale.ROOT)
+                when {
+                    sysLang.startsWith("tr") -> "tr"
+                    sysLang.startsWith("az") -> "az"
+                    sysLang.startsWith("en") -> "en"
+                    else -> "ru"
+                }
             } else {
-                userLang == "tr"
+                userLang
             }
         }
+    private val isTr: Boolean get() = currentLang == "tr"
+    private val isAz: Boolean get() = currentLang == "az"
+    private val isEn: Boolean get() = currentLang == "en"
     private var currentSongMetadata = ""
     private var currentPlayingStationName = ""
     private var currentPlayingStationUrl = ""
@@ -434,11 +451,24 @@ class MainActivity : AppCompatActivity() {
             visibility = if (settings.stationHistoryEnabled) View.VISIBLE else View.GONE
         }
         btnTrackHistoryTab = Button(this).apply {
-            text = getStr("История треков", "Parça Geçmişi")
+            text = getStr("История треков", "Son dinlenen şarkılar")
             isAllCaps = false
             layoutParams = btnParams
             visibility = if (settings.trackHistoryEnabled) View.VISIBLE else View.GONE
             setOnClickListener { showTrackHistoryDialog() }
+        }
+
+        val btnHelpTab = Button(this).apply {
+            text = getStr("Справка", "Kılavuz", "Help", "Kömək")
+            isAllCaps = false
+            layoutParams = btnParams
+            setOnClickListener { showHelpDialog() }
+        }
+        val btnAboutTab = Button(this).apply {
+            text = getStr("О программе", "Hakkında", "About", "Proqram haqqında")
+            isAllCaps = false
+            layoutParams = btnParams
+            setOnClickListener { showAboutDialog() }
         }
         
         navLayout.addView(btnSearchTab)
@@ -449,6 +479,8 @@ class MainActivity : AppCompatActivity() {
         navLayout.addView(btnCustomTab)
         navLayout.addView(btnRecentTab)
         navLayout.addView(btnTrackHistoryTab)
+        navLayout.addView(btnHelpTab)
+        navLayout.addView(btnAboutTab)
 
         listView = ListView(this)
         listAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, ArrayList()) {
@@ -840,11 +872,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 1, 0, getStr("Настройки", "Ayarlar"))
-        menu.add(0, 3, 0, getStr("Добавить станцию", "İstasyon Ekle"))
-        menu.add(0, 6, 0, getStr("Очистить историю", "Geçmişi Temizle"))
-        menu.add(0, 4, 0, getStr("Экспорт в M3U", "M3U Olarak Dışa Aktar"))
-        menu.add(0, 2, 0, getStr("Выход", "Çıkış"))
+        menu.add(0, 1, 0, getStr("Настройки", "Ayarlar", "Settings", "Ayarlar"))
+        menu.add(0, 8, 0, getStr("Справка", "Kılavuz", "Help", "Kömək"))
+        menu.add(0, 7, 0, getStr("О программе", "Hakkında", "About", "Proqram haqqında"))
+        menu.add(0, 3, 0, getStr("Добавить станцию", "İstasyon Ekle", "Add Station", "Stansiya əlavə et"))
+        menu.add(0, 6, 0, getStr("Очистить историю", "Geçmişi Temizle", "Clear History", "Tarixçəni təmizlə"))
+        menu.add(0, 4, 0, getStr("Экспорт в M3U", "M3U Olarak Dışa Aktar", "Export to M3U", "M3U kimi ixrac et"))
+        menu.add(0, 2, 0, getStr("Выход", "Çıkış", "Exit", "Çıxış"))
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -875,6 +909,8 @@ class MainActivity : AppCompatActivity() {
                 exportStationsToM3u(toExport, "radio_playlist.m3u")
             }
             6 -> clearStationHistoryDialog()
+            7 -> showAboutDialog()
+            8 -> showHelpDialog()
         }
         return super.onOptionsItemSelected(item)
     }
@@ -898,7 +934,14 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun getStr(ru: String, tr: String): String = if (isTr) tr else ru
+    private fun getStr(ru: String, tr: String, en: String = "", az: String = ""): String {
+        return when (currentLang) {
+            "tr" -> LocalizationData.TR_OVERRIDE[ru] ?: LocalizationData.TR_OVERRIDE[tr] ?: tr
+            "en" -> if (en.isNotEmpty()) en else (LocalizationData.EN[ru] ?: LocalizationData.EN[tr] ?: ru)
+            "az" -> if (az.isNotEmpty()) az else (LocalizationData.AZ[ru] ?: LocalizationData.AZ[tr] ?: tr)
+            else -> ru
+        }
+    }
 
     private fun addSettingItem(layout: LinearLayout, title: String, displayNames: Array<String>, values: Array<String>, currentValue: () -> String, onSelected: (String) -> Unit) {
         val btn = Button(this).apply {
@@ -1109,7 +1152,15 @@ class MainActivity : AppCompatActivity() {
             settings.saveTheme(newTheme); settings.applySettings()
         }
 
-        addSettingItem(layout, getStr("Язык приложения", "Uygulama Dili"), arrayOf(getStr("Системный", "Sistem"), "Русский", "Türkçe"), arrayOf("system", "ru", "tr"), { settings.getLanguage() }) { newLang ->
+        val langDisplayNames = arrayOf(
+            getStr("Системный", "Sistem", "System", "Sistem"),
+            "Русский",
+            "Türkçe",
+            "English",
+            "Azərbaycan dili"
+        )
+        val langValues = arrayOf("system", "ru", "tr", "en", "az")
+        addSettingItem(layout, getStr("Язык приложения", "Uygulama Dili", "App Language", "Tətbiq dili"), langDisplayNames, langValues, { settings.getLanguage() }) { newLang ->
             settings.saveLanguage(newLang)
             val tag = if (newLang == "system") "" else newLang
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
@@ -1414,6 +1465,32 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { logExportLauncher.launch("RadioApp_Log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt") }
         }
         layout.addView(btnLog)
+
+        val btnHelp = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi")
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(4), 0, dpToPx(4))
+            }
+            setOnClickListener { showHelpDialog() }
+        }
+        layout.addView(btnHelp)
+
+        val btnAbout = Button(this).apply {
+            isAllCaps = false
+            text = getStr("О программе", "Hakkında", "About", "Proqram haqqında")
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(4), 0, dpToPx(4))
+            }
+            setOnClickListener { showAboutDialog() }
+        }
+        layout.addView(btnAbout)
         
         return layout
     }
@@ -1453,11 +1530,11 @@ class MainActivity : AppCompatActivity() {
                 showTimerDialog()
             }
         })
-        actions.add(Pair(getStr("Информация о потоке и станции", "Akış ve İstasyon Bilgisi")) {
+        actions.add(Pair(getStr("Информация о станции", "İstasyon bilgisi", "Station info", "Stansiya məlumatı")) {
             showStationInfo(station)
         })
         if (settings.trackHistoryEnabled) {
-            actions.add(Pair(getStr("История треков", "Parça Geçmişi")) {
+            actions.add(Pair(getStr("История треков", "Son dinlenen şarkılar")) {
                 showTrackHistoryDialog()
             })
         }
@@ -1540,34 +1617,103 @@ class MainActivity : AppCompatActivity() {
     private fun showStationInfo(station: Station) {
         val isCurrentPlaying = currentStationIndex != -1 && currentPlaylist.isNotEmpty() && currentPlaylist[currentStationIndex].url == station.url
         val items = mutableListOf<String>()
-        items.add(getStr("Название: ", "Adı: ") + station.name)
+        items.add(getStr("Название: ", "Adı: ", "Name: ", "Adı: ") + station.name)
         if (station.country.isNotEmpty()) {
-            items.add(getStr("Страна: ", "Ülke: ") + station.country)
+            items.add(getStr("Страна: ", "Ülke: ", "Country: ", "Ölkə: ") + station.country)
         }
-        items.add("URL: " + station.url)
+        val website = if (station.homepage.isNotEmpty()) station.homepage else getStr("Не указан", "Belirtilmemiş", "Not specified", "Göstərilməyib")
+        items.add(getStr("Веб-сайт: ", "Web sitesi: ", "Website: ", "Veb-sayt: ") + website)
         if (isCurrentPlaying) {
             if (currentAudioCodec.isNotEmpty()) {
-                items.add(getStr("Аудиокодек: ", "Ses Kodeği: ") + currentAudioCodec)
+                items.add(getStr("Аудиокодек: ", "Ses Kodeği: ", "Audio Codec: ", "Audio kodek: ") + currentAudioCodec)
             }
             if (currentAudioBitrate > 0) {
-                items.add(getStr("Битрейт: ", "Bit Hızı: ") + "$currentAudioBitrate kbps")
+                items.add(getStr("Битрейт: ", "Bit Hızı: ", "Bitrate: ", "Bit sürəti: ") + "$currentAudioBitrate kbps")
             }
             if (currentAudioSampleRate > 0) {
-                val chanStr = if (currentAudioChannels == 1) getStr("Моно", "Mono") else getStr("Стерео", "Stereo")
-                items.add(getStr("Формат звука: ", "Ses Formatı: ") + "$currentAudioSampleRate Hz, $chanStr")
+                val chanStr = if (currentAudioChannels == 1) getStr("Моно", "Mono", "Mono", "Mono") else getStr("Стерео", "Stereo", "Stereo", "Stereo")
+                items.add(getStr("Формат звука: ", "Ses Formatı: ", "Audio Format: ", "Səs formatı: ") + "$currentAudioSampleRate Hz, $chanStr")
             }
         }
 
         val titles = items.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(getStr("Информация о станции", "İstasyon Bilgisi"))
+            .setTitle(getStr("Информация о станции", "İstasyon Bilgisi", "Station Info", "Stansiya məlumatı"))
             .setItems(titles) { _, which ->
                 val selected = titles[which]
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Station Info", selected))
-                Toast.makeText(this, getStr("Скопировано: ", "Kopyalandı: ") + selected, Toast.LENGTH_SHORT).show()
+                if (selected.contains("http://", ignoreCase = true) || selected.contains("https://", ignoreCase = true)) {
+                    val rawUrl = selected.substring(selected.indexOf("http")).trim()
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl)))
+                    } catch (e: Exception) {
+                        Toast.makeText(this, getStr("Скопировано: ", "Kopyalandı: ", "Copied: ", "Kopyalandı: ") + rawUrl, Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this, getStr("Скопировано: ", "Kopyalandı: ", "Copied: ", "Kopyalandı: ") + selected, Toast.LENGTH_SHORT).show()
+                }
             }
-            .setPositiveButton(getStr("Закрыть", "Kapat"), null)
+            .setPositiveButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
+            .show()
+    }
+
+    private fun showAboutDialog() {
+        val about = LocalizationData.getAboutData(currentLang)
+        val devLabel = getStr("Разработчик: ", "Geliştirici: ", "Developer: ", "Tərtibatçı: ")
+        val msg = "${about.appName} v${about.version}\n\n" +
+                  "$devLabel${about.developer}\n\n" +
+                  about.description
+        AlertDialog.Builder(this)
+            .setTitle(getStr("О программе", "Hakkında", "About", "Proqram haqqında"))
+            .setMessage(msg)
+            .setPositiveButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
+            .show()
+    }
+
+    private fun showHelpDialog() {
+        val topics = LocalizationData.getHelpTopics(currentLang)
+        val titles = topics.map { it.title }.toMutableList()
+        titles.add(getStr("Читать всю справку целиком", "Tam kullanım kılavuzunu oku", "Read complete user manual", "Tam bələdçini oxu"))
+
+        AlertDialog.Builder(this)
+            .setTitle(getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi"))
+            .setItems(titles.toTypedArray()) { _, which ->
+                if (which < topics.size) {
+                    val topic = topics[which]
+                    showHelpTopicDialog(topic.title, topic.content)
+                } else {
+                    val fullText = buildString {
+                        for (t in topics) {
+                            append(t.title)
+                            append("\n\n")
+                            append(t.content)
+                            append("\n\n--------------------\n\n")
+                        }
+                    }
+                    showHelpTopicDialog(getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi"), fullText)
+                }
+            }
+            .setNegativeButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
+            .show()
+    }
+
+    private fun showHelpTopicDialog(title: String, content: String) {
+        val scroll = ScrollView(this).apply {
+            setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+        }
+        val tv = TextView(this).apply {
+            text = content
+            textSize = 16f
+            setLineSpacing(0f, 1.25f)
+            setTextColor(if (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) Color.WHITE else Color.BLACK)
+        }
+        scroll.addView(tv)
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(getStr("Назад", "Geri", "Back", "Geri"), null)
             .show()
     }
 
@@ -1767,7 +1913,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val inStream = contentResolver.openInputStream(uri)
                     ?: throw IOException(getStr("Не удалось открыть файл", "Dosya açılamadı"))
-                val stats = inStream.use { RadioDatabaseManager.importDatabase(this, it, isTr) }
+                val stats = inStream.use { RadioDatabaseManager.importDatabase(this, it, currentLang, isTr) }
                 runOnUiThread {
                     progressDialog.dismiss()
                     settings.localDatabaseEnabled = true
@@ -1824,6 +1970,7 @@ class MainActivity : AppCompatActivity() {
 
         RadioDatabaseManager.downloadDatabase(
             context = this,
+            lang = currentLang,
             isTr = isTr,
             onProgress = { count, message ->
                 runOnUiThread {
@@ -1905,8 +2052,8 @@ class MainActivity : AppCompatActivity() {
         val tracks = settings.loadTrackHistory()
         if (tracks.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle(getStr("История треков", "Parça Geçmişi"))
-                .setMessage(getStr("История прослушанных треков пуста", "Çalınan parçaların geçmişi boş"))
+                .setTitle(getStr("История треков", "Son dinlenen şarkılar"))
+                .setMessage(getStr("История прослушанных треков пуста", "Son dinlenen şarkılar listesi boş"))
                 .setPositiveButton("OK", null)
                 .show()
             return
@@ -1914,14 +2061,14 @@ class MainActivity : AppCompatActivity() {
 
         val titles = tracks.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(getStr("История треков (последние 15)", "Parça Geçmişi (son 15)"))
+            .setTitle(getStr("История треков (последние 15)", "Son dinlenen şarkılar (son 15)"))
             .setItems(titles) { _, which ->
                 val track = tracks[which]
                 showTrackActionDialog(track)
             }
             .setNeutralButton(getStr("Очистить историю", "Geçmişi Temizle")) { _, _ ->
                 settings.clearTrackHistory()
-                Toast.makeText(this, getStr("История треков очищена", "Parça geçmişi temizlendi"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getStr("История треков очищена", "Son dinlenen şarkılar temizlendi"), Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(getStr("Закрыть", "Kapat"), null)
             .show()

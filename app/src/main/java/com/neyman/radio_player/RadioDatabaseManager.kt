@@ -30,9 +30,10 @@ object RadioDatabaseManager {
         val bitrate: Int = 0,
         val codec: String = "",
         val clickCount: Int = 0,
-        val votes: Int = 0
+        val votes: Int = 0,
+        val homepage: String = ""
     ) {
-        fun toStation(): Station = Station(name, url, country)
+        fun toStation(): Station = Station(name, url, country, homepage)
     }
 
     data class DatabaseStats(
@@ -116,7 +117,8 @@ object RadioDatabaseManager {
         }
     }
 
-    fun importDatabase(context: Context, inputStream: InputStream, isTr: Boolean = false): DatabaseStats {
+    fun importDatabase(context: Context, inputStream: InputStream, lang: String = "ru", isTr: Boolean = false): DatabaseStats {
+        val actualLang = if (lang != "ru") lang else if (isTr) "tr" else "ru"
         val tmpFile = File(context.filesDir, "$DATABASE_FILE_NAME.tmp")
         if (tmpFile.exists()) tmpFile.delete()
 
@@ -140,13 +142,13 @@ object RadioDatabaseManager {
             }
         } catch (e: Exception) {
             tmpFile.delete()
-            val errPrefix = if (isTr) "radio_database.json dosya yapısı hatalı: " else "Ошибка в структуре файла radio_database.json: "
+            val errPrefix = LocalizationData.get("Ошибка в структуре файла radio_database.json: ", "radio_database.json dosya yapısı hatalı: ", actualLang)
             throw IllegalArgumentException(errPrefix + (e.localizedMessage ?: e.toString()))
         }
 
         if (testStations.isEmpty()) {
             tmpFile.delete()
-            val emptyMsg = if (isTr) "Seçilen dosyada radyo istasyonu bulunamadı" else "В выбранном файле не найдено радиостанций"
+            val emptyMsg = LocalizationData.get("В выбранном файле не найдено радиостанций", "Seçilen dosyada radyo istasyonu bulunamadı", actualLang)
             throw IllegalArgumentException(emptyMsg)
         }
 
@@ -173,17 +175,19 @@ object RadioDatabaseManager {
 
     fun downloadDatabase(
         context: Context,
+        lang: String = "ru",
         isTr: Boolean = false,
         onProgress: (count: Int, message: String) -> Unit,
         onFinished: (success: Boolean, errorMsg: String?, stats: DatabaseStats?) -> Unit
     ) {
+        val actualLang = if (lang != "ru") lang else if (isTr) "tr" else "ru"
         cancelRequested = false
         Thread {
             val tmpFile = File(context.filesDir, "$DATABASE_FILE_NAME.tmp")
             try {
                 if (tmpFile.exists()) tmpFile.delete()
 
-                val connectMsg = if (isTr) "Radio Browser sunucularına bağlanılıyor..." else "Подключение к серверам Radio Browser..."
+                val connectMsg = LocalizationData.get("Подключение к серверам Radio Browser...", "Radio Browser sunucularına bağlanılıyor...", actualLang)
                 onProgress(0, connectMsg)
 
                 val downloadedStations = ArrayList<DbStation>()
@@ -194,7 +198,7 @@ object RadioDatabaseManager {
                 while (true) {
                     if (cancelRequested) {
                         tmpFile.delete()
-                        val cancelMsg = if (isTr) "İşlem kullanıcı tarafından iptal edildi" else "Загрузка отменена пользователем"
+                        val cancelMsg = LocalizationData.get("Загрузка отменена пользователем", "İşlem kullanıcı tarafından iptal edildi", actualLang)
                         onFinished(false, cancelMsg, null)
                         return@Thread
                     }
@@ -240,18 +244,19 @@ object RadioDatabaseManager {
 
                     if (batchResult == null) {
                         tmpFile.delete()
-                        val failMsg = if (isTr) "Veritabanı indirilemedi: $lastErr" else "Не удалось загрузить данные: $lastErr"
-                        onFinished(false, failMsg, null)
+                        val failPrefix = LocalizationData.get("Не удалось загрузить данные: ", "Veritabanı indirilemedi: ", actualLang)
+                        onFinished(false, "$failPrefix$lastErr", null)
                         return@Thread
                     }
 
                     val rawCount = batchResult.rawCount
                     downloadedStations.addAll(batchResult.stations)
 
-                    val progressMsg = if (isTr) {
-                        "İndirilen istasyon sayısı: ${downloadedStations.size}..."
-                    } else {
-                        "Скачано ${downloadedStations.size} станций..."
+                    val progressMsg = when (actualLang) {
+                        "tr" -> "İndirilen istasyon sayısı: ${downloadedStations.size}..."
+                        "en" -> "Downloaded ${downloadedStations.size} stations..."
+                        "az" -> "Endirilən stansiyalar: ${downloadedStations.size}..."
+                        else -> "Скачано ${downloadedStations.size} станций..."
                     }
                     onProgress(downloadedStations.size, progressMsg)
 
@@ -266,12 +271,13 @@ object RadioDatabaseManager {
 
                 if (downloadedStations.isEmpty()) {
                     tmpFile.delete()
-                    val emptyMsg = if (isTr) "Sunucudan istasyon listesi alınamadı" else "Сервер вернул пустой список станций"
+                    val emptyMsg = LocalizationData.get("Сервер вернул пустой список станций", "Sunucudan istasyon listesi alınamadı", actualLang)
                     onFinished(false, emptyMsg, null)
                     return@Thread
                 }
 
-                val savingMsg = if (isTr) "Yerel veritabanı işleniyor ve kaydediliyor..." else "Обработка и сохранение локальной базы..."
+                val savingMsg = LocalizationData.get("Обработка и сохранение локальной базы...", "Yerel veritabanı işleniyor ve kaydediliyor...", actualLang)
+                onProgress(downloadedStations.size, savingMsg)
                 onProgress(downloadedStations.size, savingMsg)
 
                 writeDatabaseFile(tmpFile, downloadedStations)
@@ -313,12 +319,14 @@ object RadioDatabaseManager {
             var codec = ""
             var clickCount = 0
             var votes = 0
+            var homepage = ""
 
             while (reader.hasNext()) {
                 when (reader.nextName()) {
                     "name" -> name = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                     "url" -> url = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                     "url_resolved" -> urlResolved = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
+                    "homepage" -> homepage = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                     "country" -> country = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                     "tags" -> tags = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                     "bitrate" -> bitrate = try { reader.nextInt() } catch (e: Exception) { reader.skipValue(); 0 }
@@ -332,7 +340,7 @@ object RadioDatabaseManager {
 
             val actualUrl = if (urlResolved.isNotEmpty()) urlResolved else url
             if (name.isNotEmpty() && actualUrl.isNotEmpty()) {
-                list.add(DbStation(name, actualUrl, country, tags, bitrate, codec, clickCount, votes))
+                list.add(DbStation(name, actualUrl, country, tags, bitrate, codec, clickCount, votes, homepage))
             }
         }
         reader.endArray()
@@ -479,12 +487,14 @@ object RadioDatabaseManager {
         var codec = ""
         var clickCount = 0
         var votes = 0
+        var homepage = ""
 
         while (reader.hasNext()) {
             when (reader.nextName()) {
                 "name" -> name = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                 "url" -> url = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                 "url_resolved" -> urlResolved = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
+                "homepage" -> homepage = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                 "country" -> country = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                 "tags" -> tags = try { reader.nextString().trim() } catch (e: Exception) { reader.skipValue(); "" }
                 "bitrate" -> bitrate = try { reader.nextInt() } catch (e: Exception) { reader.skipValue(); 0 }
@@ -498,7 +508,7 @@ object RadioDatabaseManager {
 
         val actualUrl = if (urlResolved.isNotEmpty()) urlResolved else url
         if (name.isNotEmpty() && actualUrl.isNotEmpty()) {
-            return DbStation(name, actualUrl, country, tags, bitrate, codec, clickCount, votes)
+            return DbStation(name, actualUrl, country, tags, bitrate, codec, clickCount, votes, homepage)
         }
         return null
     }
@@ -562,6 +572,9 @@ object RadioDatabaseManager {
             writer.name("url").value(s.url)
             writer.name("url_resolved").value(s.url)
             writer.name("country").value(s.country)
+            if (s.homepage.isNotEmpty()) {
+                writer.name("homepage").value(s.homepage)
+            }
             writer.name("tags").value(s.tags)
             writer.name("bitrate").value(s.bitrate)
             writer.name("codec").value(s.codec)

@@ -1,0 +1,783 @@
+package com.neyman.radio_player
+
+object LocalizationData {
+
+    data class HelpTopic(
+        val id: Int,
+        val title: String,
+        val content: String
+    )
+
+    data class AboutData(
+        val appName: String,
+        val version: String,
+        val developer: String,
+        val description: String
+    )
+
+    fun get(ru: String, tr: String, lang: String): String {
+        return when (lang) {
+            "tr" -> TR_OVERRIDE[ru] ?: TR_OVERRIDE[tr] ?: tr
+            "en" -> EN[ru] ?: EN[tr] ?: ru
+            "az" -> AZ[ru] ?: AZ[tr] ?: tr
+            else -> ru
+        }
+    }
+
+    val TR_OVERRIDE = mapOf(
+        "История треков" to "Son dinlenen şarkılar",
+        "Parça Geçmişi" to "Son dinlenen şarkılar",
+        "История треков (последние 15)" to "Son dinlenen şarkılar (son 15)",
+        "Parça Geçmişi (son 15)" to "Son dinlenen şarkılar (son 15)",
+        "История треков очищена" to "Son dinlenen şarkılar temizlendi",
+        "Parça geçmişi temizlendi" to "Son dinlenen şarkılar temizlendi",
+        "История прослушанных треков" to "Son dinlenen şarkılar",
+        "Çalınan parçaların geçmişi" to "Son dinlenen şarkılar",
+        "История прослушанных треков пуста" to "Son dinlenen şarkılar listesi boş",
+        "Çalınan parçaların geçmişi boş" to "Son dinlenen şarkılar listesi boş"
+    )
+
+    val EN = mapOf(
+        " (По умолчанию)" to " (Default)",
+        " (Varsayılan)" to " (Default)",
+        "M3U успешно сохранен" to "M3U successfully saved",
+        "URL станции" to "Station URL",
+        "Автовоспроизведение при запуске" to "Autoplay on launch",
+        "Автопауза при отключении наушников" to "Pause when headphones unplugged",
+        "Автопереключение при нерабочей станции включено" to "Auto-switch on broken station enabled",
+        "Автопереключение при нерабочей станции выключено" to "Auto-switch on broken station disabled",
+        "Автопереподключение при обрыве сети" to "Auto-reconnect on network loss",
+        "Аудиокодек: " to "Audio Codec: ",
+        "Битрейт: " to "Bitrate: ",
+        "Буферизация (Защита от заиканий)" to "Buffering (Stutter protection)",
+        "В M3U файле станции не найдены" to "No stations found in M3U file",
+        "В избранном только одна станция" to "Only one station in favorites",
+        "Введите корректное число минут" to "Enter a valid number of minutes",
+        "Внимание" to "Attention",
+        "Вокал" to "Vocal",
+        "Воспроизвести" to "Play",
+        "Все" to "All",
+        "Все станции в списке недоступны" to "All stations in the list are unavailable",
+        "Вы уверены, что хотите удалить локальную базу radio_database.json?" to "Are you sure you want to delete the local radio_database.json database?",
+        "Выбрана своя папка" to "Custom folder selected",
+        "Выбрать файл" to "Select file",
+        "Выбрать файл radio_database.json с устройства" to "Select radio_database.json file from device",
+        "Выйти" to "Exit",
+        "Выключен" to "Off",
+        "Выход" to "Exit",
+        "Готово" to "Done",
+        "Джаз" to "Jazz",
+        "Для непрерывного воспроизведения и записи радио при выключенном экране рекомендуется отключить ограничения батареи для приложения." to "To ensure continuous playback and recording with the screen off, it is recommended to disable battery optimization for the app.",
+        "Добавить" to "Add",
+        "Добавить M3U" to "Add M3U",
+        "Добавить в избранное" to "Add to favorites",
+        "Добавить с URL" to "Add from URL",
+        "Добавить станцию" to "Add station",
+        "Добавлено" to "Added",
+        "Жанры" to "Genres",
+        "Загрузка локальной базы" to "Downloading local database",
+        "Загрузка станций для экспорта..." to "Loading stations for export...",
+        "Загрузка..." to "Loading...",
+        "Закрыть" to "Close",
+        "Запись началась..." to "Recording started...",
+        "Запись остановлена" to "Recording stopped",
+        "Запись радио" to "Radio recording",
+        "Заполните название и URL" to "Fill in name and URL",
+        "Идет запись радио. Остановить и выйти?" to "Radio recording is active. Stop and exit?",
+        "Избранное" to "Favorites",
+        "Избранное успешно сохранено" to "Favorites successfully saved",
+        "Импорт базы" to "Import database",
+        "Импорт избранного" to "Import favorites",
+        "Имя станции" to "Station name",
+        "Искать в Deezer" to "Search in Deezer",
+        "Искать в Spotify" to "Search in Spotify",
+        "Искать в браузере" to "Search in browser",
+        "Искать на YouTube" to "Search on YouTube",
+        "Искать песню в Deezer" to "Search song in Deezer",
+        "Искать песню в Spotify" to "Search song in Spotify",
+        "Использовать локальную базу" to "Use local database",
+        "Использовать локальную базу (рекомендуется для пользователей из РФ)" to "Use local database (recommended for offline/restricted regions)",
+        "Использовать локальную базу (рекомендуется для пользователей из России)" to "Use local database (recommended for users in Russia)",
+        "История очищена" to "History cleared",
+        "История прослушанных треков" to "Track history",
+        "История прослушанных треков пуста" to "Track history is empty",
+        "История станций" to "Station history",
+        "История станций (Недавние)" to "Station history (Recent)",
+        "История станций (последние 20)" to "Station history (recent 20)",
+        "История станций очищена" to "Station history cleared",
+        "История станций пуста" to "Station history is empty",
+        "История треков" to "Track history",
+        "История треков (последние 15)" to "Track history (recent 15)",
+        "История треков очищена" to "Track history cleared",
+        "Качество записи" to "Recording quality",
+        "Классика" to "Classical",
+        "Количество минут" to "Number of minutes",
+        "Копировать" to "Copy",
+        "Лог сохранен!" to "Log saved!",
+        "Локальная база" to "Local database",
+        "Локальная база radio_database.json успешно удалена" to "Local database radio_database.json successfully deleted",
+        "Локальная база включена" to "Local database enabled",
+        "Локальная база выключена (используются серверы)" to "Local database disabled (using servers)",
+        "Локальная база загружена" to "Local database loaded",
+        "Локальная база не найдена" to "Local database not found",
+        "Локальная база радиостанций" to "Local radio database",
+        "Локальная база удалена" to "Local database deleted",
+        "Минимальный битрейт" to "Minimum bitrate",
+        "Моно" to "Mono",
+        "На главную" to "Main menu",
+        "Назад" to "Back",
+        "Найти" to "Search",
+        "Найти песню (Spotify, Deezer...)" to "Search song (Spotify, Deezer...)",
+        "Настройка" to "Settings",
+        "Настройки" to "Settings",
+        "Не указан" to "Not specified",
+        "Не удалось открыть Deezer" to "Failed to open Deezer",
+        "Не удалось открыть Spotify" to "Failed to open Spotify",
+        "Не удалось открыть настройки батареи" to "Failed to open battery settings",
+        "Не удалось открыть файл" to "Failed to open file",
+        "Не удалось получить список станций" to "Failed to get station list",
+        "Не удалось сохранить файл M3U" to "Failed to save M3U file",
+        "Не удалось удалить файл базы" to "Failed to delete database file",
+        "Неверный номер позиции" to "Invalid position number",
+        "Неверный формат URL" to "Invalid URL format",
+        "ОК" to "OK",
+        "Ок" to "OK",
+        "Обычный" to "Flat",
+        "Обычный (Flat)" to "Flat",
+        "Остановить запись" to "Stop recording",
+        "Отключить оптимизацию батареи" to "Disable battery optimization",
+        "Отмена" to "Cancel",
+        "Очистить" to "Clear",
+        "Очистить историю" to "Clear history",
+        "Очистить историю прослушанных станций?" to "Clear station history?",
+        "Очистить историю распознанных треков?" to "Clear track history?",
+        "Очистить историю станций?" to "Clear station history?",
+        "Ошибка воспроизведения" to "Playback error",
+        "Ошибка загрузки" to "Download error",
+        "Ошибка загрузки станций" to "Error loading stations",
+        "Ошибка записи." to "Recording error.",
+        "Ошибка импорта" to "Import error",
+        "Ошибка открытия YouTube" to "Failed to open YouTube",
+        "Ошибка открытия поиска" to "Failed to open search",
+        "Ошибка сохранения M3U" to "Failed to save M3U",
+        "Ошибка файла" to "File error",
+        "Ошибка чтения M3U файла" to "Failed to read M3U file",
+        "Ошибка: " to "Error: ",
+        "Папка Music на телефоне" to "Music folder on phone",
+        "Папка выбрана" to "Folder selected",
+        "Папка для записей: " to "Recording folder: ",
+        "Папка для записей: Выбрана своя папка" to "Recording folder: Custom folder selected",
+        "Папка для записи" to "Recording folder",
+        "Папка по умолчанию (Music/RadioRecordings)" to "Default folder (Music/RadioRecordings)",
+        "Пауза" to "Pause",
+        "Перейти" to "Go to",
+        "Переключать на следующую при нерабочей станции" to "Auto-switch to next on broken station",
+        "Переместить" to "Move",
+        "Переместить в самое начало" to "Move to top",
+        "Переместить в самый конец" to "Move to bottom",
+        "Переместить вверх" to "Move up",
+        "Переместить вниз" to "Move down",
+        "Переместить выше" to "Move up",
+        "Переместить ниже" to "Move down",
+        "Переместить на позицию..." to "Move to position...",
+        "Переместить станцию" to "Move station",
+        "Плавное нарастание и затухание" to "Fade in and fade out",
+        "Плавное нарастание и затухание звука" to "Smooth audio fade in and fade out",
+        "По умолчанию (то что дает сервер)" to "Default (server original)",
+        "Подключение к серверу..." to "Connecting to server...",
+        "Поднастроить эквалайзер (5 полос)..." to "Fine-tune equalizer (5 bands)...",
+        "Поделиться" to "Share",
+        "Поделиться ссылкой" to "Share link",
+        "Позже" to "Later",
+        "Поиск" to "Search",
+        "Поиск по названию..." to "Search by name...",
+        "Поиск среди своих станций..." to "Search custom stations...",
+        "Поиск станции..." to "Search station...",
+        "Поиск страны..." to "Search country...",
+        "Поиск..." to "Searching...",
+        "Пользовательская" to "Custom",
+        "Пользовательские станции" to "Custom stations",
+        "Пользовательский" to "Custom",
+        "Поп" to "Pop",
+        "Популярные" to "Popular",
+        "Популярные станции" to "Popular stations",
+        "Предыдущая" to "Previous",
+        "Предыдущий" to "Previous",
+        "Радио не выбрано" to "No radio selected",
+        "Разрешить" to "Allow",
+        "Резервная копия избранного" to "Favorites backup",
+        "Результаты поиска" to "Search results",
+        "Рок" to "Rock",
+        "Ручная настройка (5 полос)" to "Manual adjustment (5 bands)",
+        "Сбросить в 0" to "Reset to 0",
+        "Светлая" to "Light",
+        "Своё время (минут)..." to "Custom duration (minutes)...",
+        "Своё время таймера" to "Custom timer duration",
+        "Системная" to "System",
+        "Системный" to "System",
+        "Скачать / обновить базу радиостанций" to "Download / update radio database",
+        "Скачать базу" to "Download database",
+        "Скопировано: " to "Copied: ",
+        "Скопировать название" to "Copy title",
+        "Скопировать название песни" to "Copy song title",
+        "Скрывать дубликаты станций" to "Hide duplicate stations",
+        "Следующая" to "Next",
+        "Следующий" to "Next",
+        "Слушай " to "Listen: ",
+        "Сохранить лог отладки в файл" to "Save debug log to file",
+        "Список пуст" to "List is empty",
+        "Станции не найдены" to "No stations found",
+        "Станция не работает. Переключение на следующую..." to "Station unavailable. Switching to next...",
+        "Станция удалена" to "Station deleted",
+        "Станция успешно добавлена!" to "Station successfully added!",
+        "Статус: База загружена" to "Status: Database loaded",
+        "Стерео" to "Stereo",
+        "Страна: " to "Country: ",
+        "Страны" to "Countries",
+        "Таймер сна" to "Sleep timer",
+        "Таймер сна (остановить через):" to "Sleep timer (stop after):",
+        "Таймер сна отменен" to "Sleep timer cancelled",
+        "Тема оформления" to "Theme",
+        "Темная" to "Dark",
+        "Удаление базы" to "Delete database",
+        "Удаление станции" to "Delete station",
+        "Удалено" to "Removed",
+        "Удалить" to "Delete",
+        "Удалить из избранного" to "Remove from favorites",
+        "Удалить из пользовательских" to "Remove from custom stations",
+        "Удалить локальную базу" to "Delete local database",
+        "Управление аудиофокусом" to "Audio focus management",
+        "Усиление басов" to "Bass boost",
+        "Фоновая работа и батарея" to "Background operation & battery",
+        "Формат звука: " to "Audio format: ",
+        "Формат записи" to "Recording format",
+        "Эквалайзер (5 полос)" to "Equalizer (5 bands)",
+        "Эквалайзер выключен" to "Equalizer off",
+        "Эквалайзер: " to "Equalizer: ",
+        "Эквалайзер: Выключен" to "Equalizer: Off",
+        "Экспорт в M3U" to "Export to M3U",
+        "Экспорт избранного" to "Export favorites",
+        "Экспорт станций..." to "Exporting stations...",
+        "Экспортировать ВСЕ избранные в M3U" to "Export ALL favorites to M3U",
+        "Экспортировать ВСЕ свои станции в M3U" to "Export ALL custom stations to M3U",
+        "Экспортировать в M3U" to "Export to M3U",
+        "Экспортировать станции страны в M3U" to "Export country stations to M3U",
+        "Экспортировать станцию в M3U" to "Export station to M3U",
+        "Электронная" to "Electronic",
+        "Эта станция уже добавлена" to "This station is already added",
+        "Язык приложения" to "App language",
+        "мин" to "min",
+        "сек" to "sec",
+        "Веб-сайт: " to "Website: ",
+        "Информация о станции" to "Station info",
+        "Информация о потоке и станции" to "Stream and station info",
+        "Информация" to "Info",
+        "О программе" to "About",
+        "Справка" to "Help",
+        "Справка по приложению" to "User guide",
+        "Читать всю справку целиком" to "Read complete user manual"
+    )
+
+    val AZ = mapOf(
+        " (По умолчанию)" to " (Standart)",
+        " (Varsayılan)" to " (Standart)",
+        "M3U успешно сохранен" to "M3U uğurla saxlanıldı",
+        "URL станции" to "Stansiya URL-i",
+        "Автовоспроизведение при запуске" to "Açılışda avtomatik oynatma",
+        "Автопауза при отключении наушников" to "Qulaqlıq çıxarıldıqda avtomatik fasilə",
+        "Автопереключение при нерабочей станции включено" to "İşləməyən stansiyada avtomatik keçid aktivdir",
+        "Автопереключение при нерабочей станции выключено" to "İşləməyən stansiyada avtomatik keçid deaktivdir",
+        "Автопереподключение при обрыве сети" to "Şəbəkə kəsildikdə avtomatik yenidən qoşulma",
+        "Аудиокодек: " to "Audio kodek: ",
+        "Битрейт: " to "Bit sürəti: ",
+        "Буферизация (Защита от заиканий)" to "Buferləmə (Kəsilmələrdən qorunma)",
+        "В M3U файле станции не найдены" to "M3U faylında stansiya tapılmadı",
+        "В избранном только одна станция" to "Sevimlilərdə yalnız bir stansiya var",
+        "Введите корректное число минут" to "Düzgün dəqiqə sayı daxil edin",
+        "Внимание" to "Diqqət",
+        "Вокал" to "Vokal",
+        "Воспроизвести" to "Oynat",
+        "Все" to "Hamısı",
+        "Все станции в списке недоступны" to "Siyahıdakı bütün stansiyalar əlçatmazdır",
+        "Вы уверены, что хотите удалить локальную базу radio_database.json?" to "radio_database.json yerli bazasını silmək istədiyinizə əminsiniz?",
+        "Выбрана своя папка" to "Xüsusi qovluq seçildi",
+        "Выбрать файл" to "Fayl seç",
+        "Выбрать файл radio_database.json с устройства" to "Cihazdan radio_database.json faylını seç",
+        "Выйти" to "Çıxış",
+        "Выключен" to "Bağlıdır",
+        "Выход" to "Çıxış",
+        "Готово" to "Hazırdır",
+        "Джаз" to "Caz",
+        "Для непрерывного воспроизведения и записи радио при выключенном экране рекомендуется отключить ограничения батареи для приложения." to "Ekran sönülü olarkən radionun kəsilməz oxunması və yazılması üçün batareya məhdudiyyətlərini deaktiv etmək tövsiyə olunur.",
+        "Добавить" to "Əlavə et",
+        "Добавить M3U" to "M3U əlavə et",
+        "Добавить в избранное" to "Sevimlilərə əlavə et",
+        "Добавить с URL" to "URL ilə əlavə et",
+        "Добавить станцию" to "Stansiya əlavə et",
+        "Добавлено" to "Əlavə edildi",
+        "Жанры" to "Janrlar",
+        "Загрузка локальной базы" to "Yerli bazanın endirilməsi",
+        "Загрузка станций для экспорта..." to "İxrac üçün stansiyalar yüklənir...",
+        "Загрузка..." to "Yüklənir...",
+        "Закрыть" to "Bağla",
+        "Запись началась..." to "Yazılış başladı...",
+        "Запись остановлена" to "Yazılış dayandırıldı",
+        "Запись радио" to "Radio yazılışı",
+        "Заполните название и URL" to "Ad və URL daxil edin",
+        "Идет запись радио. Остановить и выйти?" to "Radio yazılışı davam edir. Dayandırıb çıxılsın?",
+        "Избранное" to "Sevimlilər",
+        "Избранное успешно сохранено" to "Sevimlilər uğurla saxlanıldı",
+        "Импорт базы" to "Bazan idxal et",
+        "Импорт избранного" to "Sevimliləri idxal et",
+        "Имя станции" to "Stansiya adı",
+        "Искать в Deezer" to "Deezer-də axtar",
+        "Искать в Spotify" to "Spotify-da axtar",
+        "Искать в браузере" to "Brauzerdə axtar",
+        "Искать на YouTube" to "YouTube-da axtar",
+        "Искать песню в Deezer" to "Mahnını Deezer-də axtar",
+        "Искать песню в Spotify" to "Mahnını Spotify-da axtar",
+        "Использовать локальную базу" to "Yerli bazadan istifadə et",
+        "Использовать локальную базу (рекомендуется для пользователей из РФ)" to "Yerli bazadan istifadə et (məhdudiyyətli bölgələr üçün tövsiyə olunur)",
+        "Использовать локальную базу (рекомендуется для пользователей из России)" to "Yerli bazadan istifadə et (məhdudiyyətli bölgələr üçün tövsiyə olunur)",
+        "История очищена" to "Tarixçə təmizləndi",
+        "История прослушанных треков" to "Son dinlənilən mahnılar",
+        "История прослушанных треков пуста" to "Son dinlənilən mahnılar siyahısı boşdur",
+        "История станций" to "Stansiya tarixçəsi",
+        "История станций (Недавние)" to "Stansiya tarixçəsi (Son çalınanlar)",
+        "История станций (последние 20)" to "Stansiya tarixçəsi (son 20)",
+        "История станций очищена" to "Stansiya tarixçəsi təmizləndi",
+        "История станций пуста" to "Stansiya tarixçəsi boşdur",
+        "История треков" to "Son dinlənilən mahnılar",
+        "История треков (последние 15)" to "Son dinlənilən mahnılar (son 15)",
+        "История треков очищена" to "Son dinlənilən mahnılar təmizləndi",
+        "Качество записи" to "Yazılış keyfiyyəti",
+        "Классика" to "Klassik",
+        "Количество минут" to "Dəqiqə sayı",
+        "Копировать" to "Kopyala",
+        "Лог сохранен!" to "Jurnal saxlanıldı!",
+        "Локальная база" to "Yerli baza",
+        "Локальная база radio_database.json успешно удалена" to "radio_database.json yerli bazası uğurla silindi",
+        "Локальная база включена" to "Yerli baza aktivləşdirildi",
+        "Локальная база выключена (используются серверы)" to "Yerli baza deaktiv edildi (serverlər istifadə olunur)",
+        "Локальная база загружена" to "Yerli baza yükləndi",
+        "Локальная база не найдена" to "Yerli baza tapılmadı",
+        "Локальная база радиостанций" to "Yerli radio bazası",
+        "Локальная база удалена" to "Yerli baza silindi",
+        "Минимальный битрейт" to "Minimum bit sürəti",
+        "Моно" to "Mono",
+        "На главную" to "Əsas menyuya",
+        "Назад" to "Geri",
+        "Найти" to "Axtar",
+        "Найти песню (Spotify, Deezer...)" to "Mahnını axtar (Spotify, Deezer...)",
+        "Настройка" to "Kökləmə",
+        "Настройки" to "Ayarlar",
+        "Не указан" to "Göstərilməyib",
+        "Не удалось открыть Deezer" to "Deezer açıla bilmədi",
+        "Не удалось открыть Spotify" to "Spotify açıla bilmədi",
+        "Не удалось открыть настройки батареи" to "Batareya parametrləri açıla bilmədi",
+        "Не удалось открыть файл" to "Fayl açıla bilmədi",
+        "Не удалось получить список станций" to "Stansiya siyahısı alına bilmədi",
+        "Не удалось сохранить файл M3U" to "M3U faylı saxlanıla bilmədi",
+        "Не удалось удалить файл базы" to "Baza faylı silinə bilmədi",
+        "Неверный номер позиции" to "Yanlış sıra nömrəsi",
+        "Неверный формат URL" to "Yanlış URL formatı",
+        "ОК" to "Oldu",
+        "Ок" to "Oldu",
+        "Обычный" to "Normal",
+        "Обычный (Flat)" to "Normal (Flat)",
+        "Остановить запись" to "Yazılışı dayandır",
+        "Отключить оптимизацию батареи" to "Batareya optimizasiyasını söndür",
+        "Отмена" to "Ləğv et",
+        "Очистить" to "Təmizlə",
+        "Очистить историю" to "Tarixçəni təmizlə",
+        "Очистить историю прослушанных станций?" to "Stansiya tarixçəsi təmizlənsin?",
+        "Очистить историю распознанных треков?" to "Son dinlənilən mahnılar təmizlənsin?",
+        "Очистить историю станций?" to "Stansiya tarixçəsi təmizlənsin?",
+        "Ошибка воспроизведения" to "Oynatma xətası",
+        "Ошибка загрузки" to "Yükləmə xətası",
+        "Ошибка загрузки станций" to "Stansiyaların yüklənməsi xətası",
+        "Ошибка записи." to "Yazılış xətası.",
+        "Ошибка импорта" to "İdxal xətası",
+        "Ошибка открытия YouTube" to "YouTube açılmadı",
+        "Ошибка открытия поиска" to "Axtarış açılmadı",
+        "Ошибка сохранения M3U" to "M3U saxlanılmadı",
+        "Ошибка файла" to "Fayl xətası",
+        "Ошибка чтения M3U файла" to "M3U faylı oxunmadı",
+        "Ошибка: " to "Xəta: ",
+        "Папка Music на телефоне" to "Telefonda Music qovluğu",
+        "Папка выбрана" to "Qovluq seçildi",
+        "Папка для записей: " to "Yazılış qovluğu: ",
+        "Папка для записей: Выбрана своя папка" to "Yazılış qovluğu: Xüsusi qovluq seçildi",
+        "Папка для записи" to "Yazılış qovluğu",
+        "Папка по умолчанию (Music/RadioRecordings)" to "Standart qovluq (Music/RadioRecordings)",
+        "Пауза" to "Fasilə",
+        "Перейти" to "Keç",
+        "Переключать на следующую при нерабочей станции" to "İşləməyən stansiyada avtomatik sonrakına keç",
+        "Переместить" to "Daşı",
+        "Переместить в самое начало" to "Ən başa daşı",
+        "Переместить в самый конец" to "Ən sona daşı",
+        "Переместить вверх" to "Yuxarı daşı",
+        "Переместить вниз" to "Aşağı daşı",
+        "Переместить выше" to "Yuxarı daşı",
+        "Переместить ниже" to "Aşağı daşı",
+        "Переместить на позицию..." to "Mövqeyə daşı...",
+        "Переместить станцию" to "Stansiyanı daşı",
+        "Плавное нарастание и затухание" to "Səsin tədricən dəyişməsi",
+        "Плавное нарастание и затухание звука" to "Səsin tədricən açılması və bağlanması",
+        "По умолчанию (то что дает сервер)" to "Standart (serverin verdiyi)",
+        "Подключение к серверу..." to "Serverə qoşulur...",
+        "Поднастроить эквалайзер (5 полос)..." to "Ekvalayzeri köklə (5 zolaq)...",
+        "Поделиться" to "Paylaş",
+        "Поделиться ссылкой" to "Linki paylaş",
+        "Позже" to "Daha sonra",
+        "Поиск" to "Axtarış",
+        "Поиск по названию..." to "Ada görə axtarış...",
+        "Поиск среди своих станций..." to "Öz stansiyalarında axtarış...",
+        "Поиск станции..." to "Stansiya axtarışı...",
+        "Поиск страны..." to "Ölkə axtarışı...",
+        "Поиск..." to "Axtarılır...",
+        "Пользовательская" to "Fərdi",
+        "Пользовательские станции" to "İstifadəçi stansiyaları",
+        "Пользовательский" to "Fərdi",
+        "Поп" to "Pop",
+        "Популярные" to "Populyar",
+        "Популярные станции" to "Populyar stansiyalar",
+        "Предыдущая" to "Əvvəlki",
+        "Предыдущий" to "Əvvəlki",
+        "Радио не выбрано" to "Radio seçilməyib",
+        "Разрешить" to "İcazə ver",
+        "Резервная копия избранного" to "Sevimlilərin ehtiyat nüsxəsi",
+        "Результаты поиска" to "Axtarış nəticələri",
+        "Рок" to "Rok",
+        "Ручная настройка (5 полос)" to "Əl ilə kökləmə (5 zolaq)",
+        "Сбросить в 0" to "Sıfırla",
+        "Светлая" to "Açıq",
+        "Своё время (минут)..." to "Xüsusi vaxt (dəqiqə)...",
+        "Своё время таймера" to "Xüsusi taymer müddəti",
+        "Системная" to "Sistem",
+        "Системный" to "Sistem",
+        "Скачать / обновить базу радиостанций" to "Radio bazasını endir / yenilə",
+        "Скачать базу" to "Bazan endir",
+        "Скопировано: " to "Kopyalandı: ",
+        "Скопировать название" to "Adı kopyala",
+        "Скопировать название песни" to "Mahnı adını kopyala",
+        "Скрывать дубликаты станций" to "Dublikat stansiyaları gizlət",
+        "Следующая" to "Növbəti",
+        "Следующий" to "Növbəti",
+        "Слушай " to "Dinlə: ",
+        "Сохранить лог отладки в файл" to "Xəta jurnalını faylda saxla",
+        "Список пуст" to "Siyahı boşdur",
+        "Станции не найдены" to "Stansiya tapılmadı",
+        "Станция не работает. Переключение на следующую..." to "Stansiya işləmir. Növbətiyə keçilir...",
+        "Станция удалена" to "Stansiya silindi",
+        "Станция успешно добавлена!" to "Stansiya uğurla əlavə edildi!",
+        "Статус: База загружена" to "Status: Baza yükləndi",
+        "Стерео" to "Stereo",
+        "Страна: " to "Ölkə: ",
+        "Страны" to "Ölkələr",
+        "Таймер сна" to "Yuxu taymeri",
+        "Таймер сна (остановить через):" to "Yuxu taymeri (dayandırma vaxtı):",
+        "Таймер сна отменен" to "Yuxu taymeri ləğv edildi",
+        "Тема оформления" to "Görünüş mövzusu",
+        "Темная" to "Qaranlıq",
+        "Удаление базы" to "Baza silinməsi",
+        "Удаление станции" to "Stansiya silinməsi",
+        "Удалено" to "Silindi",
+        "Удалить" to "Sil",
+        "Удалить из избранного" to "Sevimlilərdən sil",
+        "Удалить из пользовательских" to "İstifadəçi stansiyalarından sil",
+        "Удалить локальную базу" to "Yerli bazanı sil",
+        "Управление аудиофокусом" to "Səs fokusu idarəetməsi",
+        "Усиление басов" to "Bas gücləndirmə",
+        "Фоновая работа и батарея" to "Arxa planda iş və batareya",
+        "Формат звука: " to "Səs formatı: ",
+        "Формат записи" to "Yazılış formatı",
+        "Эквалайзер (5 полос)" to "Ekvalayzer (5 zolaq)",
+        "Эквалайзер выключен" to "Ekvalayzer bağlıdır",
+        "Эквалайзер: " to "Ekvalayzer: ",
+        "Эквалайзер: Выключен" to "Ekvalayzer: Bağlıdır",
+        "Экспорт в M3U" to "M3U kimi ixrac et",
+        "Экспорт избранного" to "Sevimliləri ixrac et",
+        "Экспорт станций..." to "Stansiyalar ixrac edilir...",
+        "Экспортировать ВСЕ избранные в M3U" to "BÜTÜN sevimliləri M3U kimi ixrac et",
+        "Экспортировать ВСЕ свои станции в M3U" to "BÜTÜN istifadəçi stansiyalarını M3U kimi ixrac et",
+        "Экспортировать в M3U" to "M3U kimi ixrac et",
+        "Экспортировать станции страны в M3U" to "Ölkə stansiyalarını M3U kimi ixrac et",
+        "Экспортировать станцию в M3U" to "Stansiyanı M3U kimi ixrac et",
+        "Электронная" to "Elektron",
+        "Эта станция уже добавлена" to "Bu stansiya artıq əlavə edilib",
+        "Язык приложения" to "Tətbiq dili",
+        "мин" to "dəq",
+        "сек" to "san",
+        "Веб-сайт: " to "Veb-sayt: ",
+        "Информация о станции" to "Stansiya məlumatı",
+        "Информация о потоке и станции" to "Axın və stansiya məlumatı",
+        "Информация" to "Məlumat",
+        "О программе" to "Proqram haqqında",
+        "Справка" to "Kömək",
+        "Справка по приложению" to "İstifadəçi bələdçisi",
+        "Читать всю справку целиком" to "Tam bələdçini oxu"
+    )
+
+    fun getAboutData(lang: String): AboutData {
+        return when (lang) {
+            "tr" -> AboutData(
+                appName = "Radio Player",
+                version = "2.3 (Yapı 14)",
+                developer = "Neyman Agayev",
+                description = "Radio Player — dünyanın dört bir yanından binlerce çevrimiçi radyo istasyonunu dinlemek için hızlı, hafif ve tamamen erişilebilir bir uygulamadır. Yüksek kaliteli BASS ses motoru, 5 bantlı ekolayzer, yayın kaydı, uyku zamanlayıcısı, yerel çevrimdışı radyo veritabanı desteği ve görme engelli kullanıcılar (TalkBack) için tam optimizasyon içerir."
+            )
+            "en" -> AboutData(
+                appName = "Radio Player",
+                version = "2.3 (Build 14)",
+                developer = "Neyman Agayev",
+                description = "Radio Player is a fast, lightweight, and fully accessible application for listening to thousands of online radio stations worldwide. It features high-fidelity BASS audio playback, a 5-band equalizer, audio recording, a sleep timer, an offline radio database, and full optimization for visually impaired users (TalkBack)."
+            )
+            "az" -> AboutData(
+                appName = "Radio Player",
+                version = "2.3 (Quruluş 14)",
+                developer = "Neyman Agayev",
+                description = "Radio Player — BASS səs mühərriki, 5 zolaqlı ekvalayzer, efirin yazılması, yuxu taymeri, oflayn radio verilənlər bazası və görmə imkanı məhdud istifadəçilər (TalkBack) üçün tam optimizasiya ilə dünyanın hər yerindən minlərlə onlayn radio stansiyasını dinləmək üçün sürətli, yüngül və tam əlçatan tətbiqdir."
+            )
+            else -> AboutData(
+                appName = "Radio Player",
+                version = "2.3 (сборка 14)",
+                developer = "Neyman Agayev",
+                description = "Radio Player — быстрое, лёгкое и полностью доступное приложение для прослушивания тысяч онлайн-радиостанций со всего мира. Включает высококачественный BASS аудиодвижок, 5-полосный эквалайзер, запись эфира, таймер сна, автономную базу радиостанций и глубокую оптимизацию для людей с нарушением зрения (TalkBack)."
+            )
+        }
+    }
+
+    fun getHelpTopics(lang: String): List<HelpTopic> {
+        return when (lang) {
+            "tr" -> listOf(
+                HelpTopic(
+                    1,
+                    "1. Giriş ve İlk Başlatma",
+                    "Radio Player, dünyanın dört bir yanından binlerce internet radyosunu en yüksek kalitede dinlemek için tasarlanmıştır.\n\nUygulama, görme engelli bireyler için TalkBack ekran okuyucusuyla %100 uyumlu çalışacak şekilde geliştirilmiştir: tüm denetimler belirgin etiketlere sahiptir, ayarlar tek bir dokunuşla duyurulur ve şarkı değişimleri anında seslendirilir.\n\nİlk çalıştırmada arka planda kesintisiz müzik çalınabilmesi için bildirim izni ve kayıt/dışa aktarım için depolama erişim izni istenebilir."
+                ),
+                HelpTopic(
+                    2,
+                    "2. Oynatma ve Mini Oynatıcı",
+                    "Herhangi bir istasyonu başlatmak için listede üzerine dokunmanız yeterlidir.\n\nEkranın alt kısmında yer alan mini oynatıcı şu kontrolleri barındırır:\n- Önceki istasyon düğmesi\n- Oynat / Duraklat düğmesi (oynatma esnasında Duraklat düğmesine dönüşür)\n- Sonraki istasyon düğmesi\n- Yayın kaydı düğmesi\n- İstasyon adı ve çalan şarkı bilgisi.\n\nİstasyon başlığına dokunduğunuzda Kapanış Zamanlayıcısı, İstasyon Bilgisi, Son Dinlenen Şarkılar gibi kullanışlı seçenekler açılır. Ayrıca kablolu ve Bluetooth kulaklıkların üzerindeki medya tuşları (Oynat/Duraklat, İleri, Geri) tam olarak desteklenir."
+                ),
+                HelpTopic(
+                    3,
+                    "3. Arama, Ülkeler ve Türler",
+                    "Ana menüde radyo keşfi için şu sekmeler bulunur:\n\n- Arama: İstasyon adına, sanatçıya veya anahtar kelimelere göre hızlı arama yapar.\n- Ülkeler: Dünyanın tüm ülkelerini alfabetik ve istasyon sayılarıyla listeler. Sayfanın üstündeki arama kutusuyla istediğiniz ülkeyi saniyeler içinde bulabilirsiniz.\n- Türler: Rock, Pop, Caz, Klasik, Nostalji, Haber, Dini ve daha onlarca müzik türüne göre istasyonları listeler.\n- Popüler: Dünya genelinde en çok dinlenen ve beğenilen 100 popüler radyo istasyonunu gösterir."
+                ),
+                HelpTopic(
+                    4,
+                    "4. Favoriler: Ekleme, Çıkarma ve Sıralama",
+                    "Favorilere İstasyon Ekleme:\nHerhangi bir istasyona uzun bastığınızda (veya TalkBack eylem menüsünü kullandığınızda) açılan menüden «Favorilere ekle»yi seçin.\n\nFavorilerden Çıkarma:\nFavoriler listesinde istasyona uzun basıp «Favorilerden çıkar»ı seçin.\n\nSıralama ve Sıra Değiştirme:\nFavoriler listesindeyken istasyona uzun basın. Şu seçenekler açılır:\n1. «Yukarı taşı»: İstasyonu 1 sıra yukarı alır.\n2. «Aşağı taşı»: İstasyonu 1 sıra aşağı alır.\n3. «Konuma taşı...»: Doğrudan gitmek istediğiniz sıra numarasını girmenizi sağlar (örneğin en başa almak için 1 yazın).\n\nDışa Aktarma ve Yedekleme:\nSağ üst köşedeki menüden tüm favorilerinizi tek bir M3U çalma listesi dosyası olarak dışa aktarabilir veya yedekleyebilirsiniz."
+                ),
+                HelpTopic(
+                    5,
+                    "5. Kullanıcı İstasyonları ve M3U",
+                    "Katalogda bulunmayan kendi özel akışlarınızı uygulamaya ekleyebilirsiniz:\n\n- «Kullanıcı İstasyonları» bölümüne gidin.\n- Sağ üst menüden «İstasyon Ekle» -> «URL ile ekle»yi seçerek radyo adını ve doğrudan akış linkini girin.\n- «M3U ekle» seçeneğini kullanarak telefonunuzdaki hazır .m3u veya .m3u8 dosyalarını içe aktarabilirsiniz.\n\nKendi istasyonlarınızı istediğiniz zaman silebilir, M3U olarak dışa aktarabilir veya bağlantısını paylaşabilirsiniz."
+                ),
+                HelpTopic(
+                    6,
+                    "6. Yayın Kaydı ve Şarkı Arama",
+                    "Yayın Kaydı:\nMini oynatıcıdaki kırmızı kayıt düğmesine dokunduğunuzda canlı yayın anında kaydedilmeye başlar. Tekrar dokunduğunuzda kayıt durdurulur ve ses dosyası cihazınıza kaydedilir. Ayarlar bölümünden kayıt formatını (.mp3, .aac, .flac) ve hedef kayıt klasörünü dilediğiniz gibi belirleyebilirsiniz.\n\nŞarkı Arama:\nÇalan şarkının adını öğrenmek veya dinlemek için istasyon menüsünden «Şarkıyı ara (Spotify, Deezer...)» seçeneğini kullanın. Şarkıyı tek tıkla Spotify, Deezer, YouTube veya Google üzerinde aratabilirsiniz.\n\nSon Dinlenen Şarkılar:\nAyarlar'da bu özellik açıldığında, radyolarda çalan son 15 şarkı otomatik olarak kaydedilir ve ana menüdeki «Son dinlenen şarkılar» sekmesinde listelenir."
+                ),
+                HelpTopic(
+                    7,
+                    "7. Uyku Zamanlayıcısı ve Ses",
+                    "Uyku Zamanlayıcısı:\nRadyo dinlerken uykuya dalmak için mini oynatıcıdaki istasyon başlığına dokunun ve «Kapanış Zamanlayıcısı»nı seçin. 5, 10, 15, 30, 45, 60 dakika veya istediğiniz özel bir dakika sayısını girebilirsiniz.\n\nYumuşak Ses Geçişi:\nAyarlar menüsündeki bu seçenek, zamanlayıcı dolmadan birkaç saniye önce ses seviyesini kademeli olarak kısarak uykunuzun bölünmesini engeller. Ayrıca çalma başlatıldığında veya duraklatıldığında ani ses patlamalarını önler."
+                ),
+                HelpTopic(
+                    8,
+                    "8. Ses Ekolayzeri",
+                    "Müzik keyfinizi artırmak için 5 bantlı donanımsal ekolayzer mevcuttur.\n\nAyarlar -> «Ses Ekolayzeri (5 Bant)» bölümünden:\n- Hazır profiller seçebilirsiniz: Düz (Flat), Bas Güçlendirme, Rock, Pop, Caz, Klasik, Vokal, Elektronik.\n- «Özel (Custom)» moduna geçerek bas, orta ve tiz olmak üzere 5 frekans bandını -10 dB ile +10 dB arasında manuel ayarlayabilir, dilediğinizde «Sıfırla» düğmesiyle sıfıra döndürebilirsiniz."
+                ),
+                HelpTopic(
+                    9,
+                    "9. Yerel Veritabanı (Çevrimdışı Mod)",
+                    "İnternet bağlantısının zayıf olduğu durumlarda veya Radio Browser sunucularına erişimin kısıtlı olduğu ülkelerde kesintisiz kullanım için geliştirilmiştir.\n\nAyarlar'dan «Yerel veritabanı kullan» seçeneğini açın:\n1. «Veritabanını İndir»e dokunarak 50.000'den fazla istasyonu içeren radio_database.json dosyasını doğrudan uygulamaya indirebilirsiniz.\n2. Alternatif olarak bilgisayarınızdan telefonunuza aktardığınız hazır radio_database.json dosyasını «Cihazdan dosya seç» ile gösterebilirsiniz.\n\nBu sayede tüm istasyon aramaları, ülkeler ve türler listeleri internete bağlanmadan anında çalışır. İstediğinizde veritabanını tek tıkla silebilirsiniz."
+                ),
+                HelpTopic(
+                    10,
+                    "10. Tüm Uygulama Ayarları",
+                    "Ayarlar menüsündeki tüm seçenekler ve açıklamaları:\n\n- Tema: Sistem teması, Açık veya Koyu tema.\n- Uygulama Dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekolayzer: Ses tonu profilleri ve 5 frekans bandı.\n- Önbelleğe Alma: İnternet yavaşladığında takılmaları önlemek için önbellek süresi (1 ile 30 saniye arası).\n- Minimum Bit Hızı: Düşük kaliteli istasyonları gizler (Tümü, 64, 128, 192, 256, 320 kbps).\n- Kopyaları Gizle: Aynı isimdeki mükerrer istasyonları filtreler.\n- Yerel Veritabanı: İnternetsiz katalog kullanımı.\n- Kayıt Formatı ve Klasörü: .mp3, .aac, .flac ve kayıt dizini.\n- Ses Odağı Yönetimi: Telefon çaldığında veya video açıldığında radyoyu otomatik duraklatır.\n- Kulaklık çıkarıldığında otomatik duraklat: Sesin hoparlörden aniden dışarı çıkmasını engeller.\n- Yumuşak ses geçişi: Sesin yumuşakça yükselip alçalması.\n- İstasyon Geçmişi: Son dinlenen 20 istasyon.\n- Son dinlenen şarkılar: Son duyulan 15 şarkı adı.\n- Başlangıçta otomatik oynat: Uygulama açıldığında son radyoyu otomatik başlatır.\n- Ağ kesildiğinde otomatik yeniden bağlan: Bağlantı koptuğunda otomatik dener.\n- Çalışmayan istasyonda otomatik sonrakine geç: Yayın çalışmıyorsa sıradaki istasyona atlar.\n- Arka Planda Çalışma ve Pil: Ekran kapalıyken sistemin uygulamayı kapatmaması için pil kısıtlamalarını kaldırma kısayolu."
+                ),
+                HelpTopic(
+                    11,
+                    "11. TalkBack ve Erişilebilirlik",
+                    "Uygulama baştan sona görme engelli dostu standartlara uygun olarak kodlanmıştır:\n\n- Emojiler ve okunması zor semboller temizlenmiştir; her düğme amaca uygun net ifadelere sahiptir.\n- Ayarlar bölümündeki tüm anahtarlar başlıklarıyla birleştirilmiştir: tek bir kaydırma hareketiyle öğenin adı ve açık/kapalı durumu okunur.\n- İstasyon listelerinde TalkBack yerel eylemler menüsü (parmağı yukarı sonra sağa kaydırma) desteklenir: Çal, Favorilere ekle, Bilgi, Paylaş, Dışa aktar, Sırasını değiştir eylemleri doğrudan seçilebilir.\n- Şarkı adları, bağlantı durumları ve zamanlayıcı bildirimleri anında sesli olarak duyurulur."
+                )
+            )
+            "en" -> listOf(
+                HelpTopic(
+                    1,
+                    "1. About & First Launch",
+                    "Radio Player is designed for high-quality, lightweight, and accessible streaming of online radio stations worldwide.\n\nThe application is 100% optimized for screen reader users with Google TalkBack: all buttons are clearly labeled, settings toggles are consolidated into single swipe targets, and live track titles are announced aloud.\n\nOn first launch, the app may request permission to post notifications (for the playback notification controls) and storage access (for audio recording and M3U playlist export)."
+                ),
+                HelpTopic(
+                    2,
+                    "2. Playback & Mini Player",
+                    "To begin playback, simply tap any station in the list.\n\nThe mini-player docked at the bottom includes:\n- Previous station button\n- Play / Pause button (dynamically switches between Play and Pause)\n- Next station button\n- Live audio recording button\n- Current station name and playing song title.\n\nTapping the station title bar opens the station action menu: Sleep Timer, Station Info (website link, codec, bitrate), Track History, and removal options. Hardware and Bluetooth headset controls (Play/Pause, Next, Previous) are fully integrated."
+                ),
+                HelpTopic(
+                    3,
+                    "3. Search, Countries & Genres",
+                    "The main menu offers comprehensive discovery options:\n\n- Search: Find any station or artist by typing keywords.\n- Countries: Browse the global directory of countries with station counts. A search filter at the top helps locate any country instantly.\n- Genres: Explore dozens of musical and spoken styles: Rock, Pop, Jazz, Classical, News, Talk, Retro, and more.\n- Popular: Access the top 100 most listened and highest rated radio stations worldwide."
+                ),
+                HelpTopic(
+                    4,
+                    "4. Favorites: Add, Remove & Reorder",
+                    "Adding to Favorites:\nLong-press any station in any list (or trigger the TalkBack Actions gesture) and select «Add to favorites».\n\nRemoving from Favorites:\nIn the Favorites list, long-press the station and select «Remove from favorites».\n\nReordering Favorites:\nIn the Favorites list, long-press a station to access reordering tools:\n1. «Move up»: Shifts the station 1 position higher.\n2. «Move down»: Shifts the station 1 position lower.\n3. «Move to position...»: Opens a numeric input to jump directly to any specific row (e.g. enter 1 to bring it to the very top).\n\nExport & Backup:\nUse the top-right menu in Favorites to export all stations to an M3U file or create a full backup."
+                ),
+                HelpTopic(
+                    5,
+                    "5. Custom Stations & M3U",
+                    "You can stream and organize your own custom web radio links:\n\n- Open the «Custom Stations» tab.\n- From the top-right menu, select «Add station» -> «Add from URL» to enter a custom station name and stream URL.\n- Use «Add M3U» to import .m3u or .m3u8 playlist files stored on your device.\n\nCustom stations can be exported, shared, or deleted at any time."
+                ),
+                HelpTopic(
+                    6,
+                    "6. Audio Recording & Song Search",
+                    "Audio Recording:\nTap the record button in the mini-player. Broadcast recording begins immediately without lag. Tap again to stop and save the audio file. In Settings, you can choose the recording format (.mp3, .aac, .flac) and specify a custom destination folder.\n\nSong Search:\nTo look up the currently playing song, open the station menu and select «Search song (Spotify, Deezer...)». This launches the track directly in Spotify, Deezer, YouTube, or Google Search.\n\nTrack History:\nWhen enabled in Settings, the «Track History» tab records the last 15 songs identified on air."
+                ),
+                HelpTopic(
+                    7,
+                    "7. Sleep Timer & Volume Fading",
+                    "Sleep Timer:\nTo stop listening after you fall asleep, tap the station title in the mini-player and select «Sleep Timer». Choose 5, 10, 15, 30, 45, 60 minutes or enter any custom duration.\n\nFade In / Out:\nConfigured in Settings, this feature gradually lowers the volume over the final seconds before the timer expires, avoiding sudden silence that might disturb sleep. It also smooths out start and pause transitions."
+                ),
+                HelpTopic(
+                    8,
+                    "8. Audio Equalizer",
+                    "Tailor the sound to your headphones or speakers using the integrated 5-band equalizer.\n\nNavigate to Settings -> «Equalizer (5 bands)» to:\n- Choose curated presets: Flat, Bass Boost, Rock, Pop, Jazz, Classical, Vocal, Electronic.\n- Switch to «Custom» mode to adjust 5 frequency bands manually between -10 dB and +10 dB, with a convenient «Reset to 0» button."
+                ),
+                HelpTopic(
+                    9,
+                    "9. Local Offline Database",
+                    "Engineered for offline listening and regions where access to Radio Browser servers is throttled or blocked.\n\nIn Settings, enable «Use local database»:\n1. Tap «Download database» to download the complete catalog (50,000+ stations) into the radio_database.json file.\n2. Alternatively, copy a radio_database.json file from your computer and use «Select radio_database.json file from device».\n\nAll searches, country listings, and genre lookups will execute instantly offline without server requests. You can remove the database at any time to free device storage."
+                ),
+                HelpTopic(
+                    10,
+                    "10. All Application Settings",
+                    "Comprehensive overview of application preferences:\n\n- Theme: System, Light, Dark.\n- App Language: System, Русский, Türkçe, English, Azərbaycan dili.\n- Equalizer: Presets and 5-band manual curve.\n- Buffering: Audio stutter prevention on slow connections (1 to 30 seconds).\n- Minimum Bitrate: Filter out low-quality streams.\n- Hide duplicates: Hide duplicate entries in lists.\n- Local Database: Manage the offline radio directory.\n- Recording Format & Folder: Select .mp3, .aac, .flac and storage destination.\n- Audio Focus: Pause or duck audio during calls and notifications.\n- Pause on unplug: Halts playback immediately if headphones or Bluetooth disconnect.\n- Fade in / out: Smooth volume changes.\n- Station History: Recent 20 played stations.\n- Track History: Recent 15 detected songs.\n- Autoplay at start: Resume last station when opening the app.\n- Auto-reconnect: Reconnect on network drops.\n- Auto-switch on broken station: Automatically jumps to the next playlist station if a stream fails.\n- Background operation & battery: Shortcut to disable Android battery optimization for uninterrupted playback."
+                ),
+                HelpTopic(
+                    11,
+                    "11. TalkBack & Accessibility",
+                    "Radio Player is built with strict screen reader accessibility standards:\n\n- Free of confusing emojis and decorative symbols; every element has an unambiguous content description.\n- Settings toggles are merged with labels so state is announced in one swipe (e.g. «Pause on headphone unplug, switch off»), eliminating empty swipes.\n- Station items support TalkBack Actions (swipe up then right) to quickly trigger Play, Add to Favorites, Station Info, Share, Export, or Reorder.\n- Live metadata changes, sleep timer countdowns, and network connection updates are announced audibly."
+                )
+            )
+            "az" -> listOf(
+                HelpTopic(
+                    1,
+                    "1. Giriş və İlk Başlatma",
+                    "Radio Player dünyanın hər yerindən minlərlə internet radiosunu yüksək keyfiyyətlə dinləmək üçün hazırlanmışdır.\n\nTətbiq görmə imkanı məhdud şəxslər üçün TalkBack ekran oxuyucusu ilə tam uyğunlaşdırılmışdır: bütün düymələr dəqiq səsləndirilir, ayarlar tək bir toxunuşla elan olunur və mahnı dəyişiklikləri dərhal oxunur.\n\nİlk açılışda fonda fasiləsiz oxutma üçün bildiriş və efir yazılışı üçün yaddaş icazələri tələb oluna bilər."
+                ),
+                HelpTopic(
+                    2,
+                    "2. Oynatma və Mini Pleyer",
+                    "Hər hansı stansiyanı dinləmək üçün siyahıda onun üzərinə toxunmaq kifayətdir.\n\nEkranın aşağısındakı mini pleyerdə bu idarəetmə elementləri yerləşir:\n- Əvvəlki stansiya düyməsi\n- Oynat / Fasilə düyməsi (oxutma zamanı Fasilə düyməsinə çevrilir)\n- Növbəti stansiya düyməsi\n- Efir yazılışı düyməsi\n- Stansiyanın və çalan mahnının adı.\n\nStansiya adına toxunduqda Yuxu Taymeri, Stansiya Məlumatı, Son Dinlənilən Mahnılar kimi seçimlər açılır. Həmçinin simli və Bluetooth qulaqlıqların media düymələri (Oynat/Fasilə, İrəli, Geri) tam dəstəklənir."
+                ),
+                HelpTopic(
+                    3,
+                    "3. Axtarış, Ölkələr və Janrlar",
+                    "Əsas menyuda bu bölmələr mövcuddur:\n\n- Axtarış: Stansiya və ya ifaçı adına görə sürətli axtarış.\n- Ölkələr: Bütün dünya ölkələrinin stansiya sayı ilə siyahısı. Yuxarıdakı axtarış paneli ilə istədiyiniz ölkəni dərhal tapa bilərsiniz.\n- Janrlar: Rok, Pop, Caz, Klassik, Xəbərlər, Retro və s. janrlar üzrə stansiyalar.\n- Populyar: Dünyanın ən çox dinlənilən 100 populyar radio stansiyası."
+                ),
+                HelpTopic(
+                    4,
+                    "4. Sevimlilər: Əlavə etmə, Silmə və Sıralama",
+                    "Sevimlilərə əlavə etmə:\nİstənilən stansiyaya uzun basın (və ya TalkBack əməliyyatını seçin) və «Sevimlilərə əlavə et» düyməsini sıxın.\n\nSevimlilərdən silmə:\nSevimlilər siyahısında stansiyaya uzun basıb «Sevimlilərdən sil» seçin.\n\nSıralama və yerini dəyişmə:\nSevimlilər siyahısında stansiyaya uzun basdıqda bu seçimlər açılır:\n1. «Yuxarı daşı»: Stansiyanı 1 pillə yuxarı aparır.\n2. «Aşağı daşı»: Stansiyanı 1 pillə aşağı aparır.\n3. «Mövqeyə daşı...»: İstədiyiniz sıra nömrəsini daxil etməyə imkan verir (məsələn, ən başa daşımaq üçün 1 yazın).\n\nİxrac və nüsxələmə:\nSağ yuxarı menyudan bütün sevimlilərinizi M3U faylı kimi ixrac edə və ya ehtiyat nüsxəsi yarada bilərsiniz."
+                ),
+                HelpTopic(
+                    5,
+                    "5. İstifadəçi Stansiyaları və M3U",
+                    "Kataloqda olmayan öz radio axınlarınızı əlavə edə bilərsiniz:\n\n- «İstifadəçi stansiyaları» bölməsinə keçin.\n- Sağ yuxarı menyudan «Stansiya əlavə et» -> «URL ilə əlavə et» seçərək stansiyanın adını və axın linkini daxil edin.\n- «M3U əlavə et» seçimi ilə cihazınızdakı .m3u və ya .m3u8 pleylistlərini tətbiqə idxal edin.\n\nÖz stansiyalarınızı istədiyiniz vaxt silə, ixrac edə və ya paylaşa bilərsiniz."
+                ),
+                HelpTopic(
+                    6,
+                    "6. Efir Yazılışı və Mahnı Axtarışı",
+                    "Efir Yazılışı:\nMini pleyerdəki qırmızı yazılış düyməsinə toxunaraq canlı efiri yaddaşa yazmağa başlaya bilərsiniz. Yenidən toxunduqda yazılış dayanır və fayl saxlanılır. Ayarlar bölməsindən formatı (.mp3, .aac, .flac) və qovluğu seçə bilərsiniz.\n\nMahnı Axtarışı:\nÇalan mahnını tapmaq üçün stansiya menyusundan «Mahnını axtar (Spotify, Deezer...)» seçin. Mahnı dərhal Spotify, Deezer, YouTube və ya Google-da açılır.\n\nSon Dinlənilən Mahnılar:\nAyarlarda bu seçim aktiv olduqda, radioda səslənən son 15 mahnı yadda saxlanılır və əsas menyuda nümayiş olunur."
+                ),
+                HelpTopic(
+                    7,
+                    "7. Yuxu Taymeri və Səs",
+                    "Yuxu Taymeri:\nRadyonu dinləyərkən yuxuya getmək üçün stansiya adına toxunub «Yuxu taymeri» seçin. 5, 10, 15, 30, 45, 60 dəqiqə və ya istədiyiniz dəqiqə sayını təyin edə bilərsiniz.\n\nSəsin Tədricən Dəyişməsi:\nAyarlardakı bu parametr taymer bitməzdən əvvəl səsi yavaş-yavaş azaldaraq qəfil səs kəsilməsinin qarşısını alır."
+                ),
+                HelpTopic(
+                    8,
+                    "8. Səs Ekvalayzeri",
+                    "Səsi zövqünüzə uyğunlaşdırmaq üçün 5 zolaqlı ekvalayzer mövcuddur.\n\nAyarlar -> «Ekvalayzer (5 zolaq)» bölməsindən:\n- Hazır profilləri seçə bilərsiniz: Normal (Flat), Bas gücləndirmə, Rok, Pop, Caz, Klassik, Vokal, Elektron.\n- «Fərdi (Custom)» rejimi ilə 5 tezlik zolağını -10 və +10 dB aralığında tənzimləyə və «Sıfırla» düyməsi ilə ilkin vəziyyətə qaytara bilərsiniz."
+                ),
+                HelpTopic(
+                    9,
+                    "9. Yerli Verilənlər Bazası (Oflayn Rejim)",
+                    "İnternet bağlantısının zəif olduğu və ya Radio Browser serverlərinə çıxış məhdudlaşdırılan hallar üçün hazırlanmışdır.\n\nAyarlardan «Yerli verilənlər bazasından istifadə et» seçimini aktivləşdirin:\n1. «Bazan endir» ilə 50.000-dən çox stansiyanı ehtiva edən radio_database.json faylını tətbiqə endirin.\n2. Kompüterdən köçürülmüş hazır faylı «Cihazdan fayl seç» ilə göstərin.\n\nAxtarış, ölkə və janr siyahıları internet olmadan dərhal işləyir. Bazanı istədiyiniz vaxt silə bilərsiniz."
+                ),
+                HelpTopic(
+                    10,
+                    "10. Bütün Tətbiq Parametrləri",
+                    "Ayarlar menyusundakı bütün parametrlər:\n\n- Görünüş mövzusu: Sistem, Açıq, Qaranlıq.\n- Tətbiq dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekvalayzer: Hazır profillər və 5 zolaq.\n- Buferləmə: Səs kəsilmələrinin qarşısını almaq üçün bufer müddəti (1-30 saniyə).\n- Minimum bit sürəti: Zəif keyfiyyətli axınları filtrləmə.\n- Dublikatları gizlət: Eyni adlı stansiyaları birləşdirir.\n- Yerli baza: radio_database.json endirmə, seçmə və silmə.\n- Yazılış formatı və qovluğu: .mp3, .aac, .flac və yaddaş qovluğu.\n- Səs fokusu idarəetməsi: Zənglər zamanı radionu avtomatik dayandırma.\n- Qulaqlıq çıxarıldıqda fasilə: Səsin xarici dinamikə çıxmasının qarşısını alır.\n- Səsin tədricən dəyişməsi: Yumşaq səs keçidləri.\n- Stansiya tarixçəsi: Son 20 stansiya.\n- Son dinlənilən mahnılar: Son 15 mahnı adı.\n- Açılışda avtomatik oynatma: Tətbiq açılanda son stansiyanı başlatma.\n- Şəbəkə kəsildikdə yenidən qoşulma: İnternet bərpa olunduqda davam etmə.\n- İşləməyən stansiyada avtomatik növbətiyə keçid: Axın xətasında dərhal sonrakı stansiyanı oxutma.\n- Arxa planda iş və batareya: Ekran sönülü olarkən fasiləsiz oxutma üçün batareya məhdudiyyətlərini ləğv etmə."
+                ),
+                HelpTopic(
+                    11,
+                    "11. TalkBack və Əlçatanlıq",
+                    "Tətbiq görmə imkanı məhdud istifadəçilər üçün ən yüksək standartlara cavab verir:\n\n- Bütün düymələr və elementlər emojilər və lazımsız işarələr olmadan aydın səsləndirilir.\n- Ayarlardakı açarlar başlıqlarla birləşdirilmişdir: vəziyyət tək bir jestlə elan edilir («Qulaqlıq çıxarıldıqda avtomatik fasilə, açar bağlıdır»).\n- Stansiya siyahılarında TalkBack əməliyyatlar menyusu dəstəklənir: Oynat, Sevimlilərə əlavə et, Məlumat, Paylaş, İxrac, Sıranı dəyiş.\n- Mahnı dəyişiklikləri və taymer dərhal səsləndirilir."
+                )
+            )
+            else -> listOf(
+                HelpTopic(
+                    1,
+                    "1. О приложении и первый запуск",
+                    "Radio Player — быстрое, лёгкое и удобное приложение для комфортного прослушивания тысяч радиостанций со всего мира.\n\nПриложение на 100% оптимизировано для управления с помощью программы экранного доступа TalkBack: все кнопки и элементы управления имеют чёткие понятные голосовые подписи, переключатели объединены с заголовками, а смена треков озвучивается голосом.\n\nПри первом запуске приложение может запросить разрешение на показ уведомлений (для элементов управления в шторке) и доступ к хранилищу (для записи эфира и экспорта плейлистов в M3U)."
+                ),
+                HelpTopic(
+                    2,
+                    "2. Воспроизведение и мини-плеер",
+                    "Нажмите на любую станцию в списке для запуска воспроизведения.\n\nВ нижней части экрана расположен мини-плеер. Он содержит:\n- Кнопку «Предыдущая станция»\n- Кнопку «Воспроизведение / Пауза» (во время воспроизведения она автоматически становится кнопкой «Пауза»)\n- Кнопку «Следующая станция»\n- Кнопку записи прямого эфира\n- Строку названия текущей станции и играющей песни.\n\nОдиночное нажатие на строку текущей станции открывает меню управления: Таймер сна, Информация о станции (официальный веб-сайт, кодек, битрейт), История треков и Удаление. Также поддерживаются аппаратные кнопки гарнитуры (Play/Pause, Next, Previous)."
+                ),
+                HelpTopic(
+                    3,
+                    "3. Поиск, страны и жанры",
+                    "В главном меню доступны удобные способы навигации:\n\n- Поиск: Быстрый поиск радиостанций по названию или исполнителю.\n- Страны: Полный каталог всех стран мира с указанием числа станций. Строка фильтрации вверху позволяет мгновенно найти любую страну.\n- Жанры: Каталог по направлениям музыки: Рок, Поп, Джаз, Классика, Новости, Ретро, Электроника и др.\n- Популярные: Топ-100 самых прослушиваемых мировых станций по кликам и рейтингу."
+                ),
+                HelpTopic(
+                    4,
+                    "4. Избранное: добавление, удаление и сортировка",
+                    "Добавление в избранное:\nУдерживайте палец на любой станции (или выберите действие TalkBack «Добавить в избранное») и подтвердите выбор.\n\nУдаление из избранного:\nВ разделе «Избранное» вызовите меню станции долгим нажатием и выберите «Удалить из избранного».\n\nСортировка и изменение порядка избранного:\nВ разделе «Избранное» при долгом нажатии доступны пункты:\n1. «Переместить выше»: поднимает станцию на 1 позицию.\n2. «Переместить ниже»: опускает станцию на 1 позицию.\n3. «Переместить на позицию...»: открывает ввод точного номера позиции (например, 1 для перемещения в самое начало списка).\n\nЭкспорт и резервная копия:\nМеню в правом верхнем углу позволяет экспортировать всё избранное в файл M3U или сохранить резервную копию."
+                ),
+                HelpTopic(
+                    5,
+                    "5. Пользовательские станции и M3U",
+                    "Вы можете добавлять собственные интернет-радиостанции, которых нет в общем каталоге:\n\n- Откройте раздел «Пользовательские станции».\n- В правом верхнем углу нажмите меню -> «Добавить станцию» -> «Добавить с URL». Введите название и ссылку на аудиопоток.\n- Пункт «Добавить M3U» позволяет выбрать файл плейлиста (.m3u или .m3u8) с памяти устройства и быстро импортировать станции.\n\nПользовательские станции можно удалять, экспортировать в M3U и делиться ими."
+                ),
+                HelpTopic(
+                    6,
+                    "6. Запись эфира и поиск песен",
+                    "Запись прямого эфира:\nНажмите кнопку записи в мини-плеере. Запись начнётся мгновенно. Повторное нажатие остановит запись и сохранит аудиофайл. В Настройках можно выбрать желаемый аудиоформат (.mp3, .aac, .flac) и указать свою папку для сохранения.\n\nПоиск песен:\nВ меню станции выберите «Найти песню (Spotify, Deezer...)». Приложение откроет трек в Spotify, Deezer, YouTube или Google Search.\n\nИстория треков:\nПри включении опции «История треков» в Настройках, в главном меню появляется пункт «История треков», где сохраняются последние 15 распознанных композиций."
+                ),
+                HelpTopic(
+                    7,
+                    "7. Таймер сна и затухание звука",
+                    "Таймер сна:\nЧтобы радио автоматически выключилось после засыпания, нажмите на строку играющей станции и выберите «Таймер сна». Доступны варианты: 5, 10, 15, 30, 45, 60 минут или ввод любого количества минут.\n\nПлавное нарастание и затухание:\nВ Настройках можно включить плавное изменение громкости: перед остановкой по таймеру звук мягко угасает, не допуская резкого обрыва и испуга при засыпании."
+                ),
+                HelpTopic(
+                    8,
+                    "8. Эквалайзер звука",
+                    "5-полосный эквалайзер настраивает звучание под ваши предпочтения.\n\nВ меню Настройки -> «Эквалайзер (5 полос)»:\n- Доступны готовые профили: Обычный (Flat), Усиление басов (Bass Boost), Рок, Поп, Джаз, Классика, Вокал, Электроника.\n- В режиме «Пользовательский (Custom)» доступны 5 ползунков регулировки частот от -10 до +10 дБ и кнопка «Сбросить в 0»."
+                ),
+                HelpTopic(
+                    9,
+                    "9. Локальная база (офлайн-режим)",
+                    "Специально для пользователей из России и регионов, где доступ к серверам Radio Browser ограничен или заблокирован.\n\nВ Настройках включите «Использовать локальную базу»:\n1. Нажмите «Скачать базу» — приложение загрузит файл radio_database.json (более 50 000 станций) на ваше устройство.\n2. Либо нажмите «Выбрать файл radio_database.json с устройства», чтобы указать файл, скопированный с компьютера.\n\nПосле этого поиск, страны и жанры работают мгновенно без интернета и без риска блокировок. Базу можно в любой момент удалить."
+                ),
+                HelpTopic(
+                    10,
+                    "10. Все настройки приложения",
+                    "Подробное описание параметров меню «Настройки»:\n\n- Тема оформления: Системная, Светлая, Тёмная.\n- Язык приложения: Системный, Русский, Türkçe, English, Azərbaycan dili.\n- Эквалайзер: выбор пресетов и ручная регулировка 5 полос.\n- Буферизация: размер буфера звука для защиты от заиканий (1-30 сек).\n- Минимальный битрейт: отсеивание потоков низкого качества.\n- Скрывать дубликаты станций: скрывает одинаковые станции в списке.\n- Локальная база: скачивание, выбор и удаление radio_database.json.\n- Формат записи и папка: выбор .mp3, .aac, .flac и каталога для файлов.\n- Управление аудиофокусом: автопауза или приглушение при звонках и уведомлениях.\n- Автопауза при отключении наушников: останавливает радио при отсоединении наушников или Bluetooth-гарнитуры.\n- Плавное нарастание и затухание: мягкие переходы громкости.\n- История станций: сохранение последних 20 включённых станций.\n- История треков: сохранение последних 15 распознанных песен.\n- Автовоспроизведение при запуске: запуск последней станции при старте приложения.\n- Автопереподключение при обрыве сети: повторные попытки при сбое связи.\n- Переключать на следующую при нерабочей станции: автоматический переход к следующей станции в списке, если текущая не отвечает.\n- Фоновая работа и батарея: отключение ограничений энергосбережения для стабильной работы в фоне при выключенном экране."
+                ),
+                HelpTopic(
+                    11,
+                    "11. TalkBack и специальные возможности",
+                    "Приложение создано с учётом всех требований цифровой доступности:\n\n- Отсутствуют лишние эмодзи и спецсимволы; все кнопки имеют осмысленные речевые метки.\n- Переключатели в Настройках объединены с заголовками: состояние озвучивается за один жест без пустых свайпов.\n- В списках станций поддерживаются стандартные действия TalkBack (локальное контекстное меню): Воспроизвести, Добавить в избранное, Информация о станции, Поделиться, Экспорт, Переместить.\n- Моментальная речевая озвучка смены треков в эфире, таймера сна и статусов сети."
+                )
+            )
+        }
+    }
+}
