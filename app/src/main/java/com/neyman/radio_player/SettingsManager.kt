@@ -60,9 +60,17 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("track_history_enabled", false)
         set(value) = prefs.edit().putBoolean("track_history_enabled", value).apply()
 
+    var trackHistoryLimit: Int
+        get() = prefs.getInt("track_history_limit", 100)
+        set(value) = prefs.edit().putInt("track_history_limit", value).apply()
+
     var stationHistoryEnabled: Boolean
         get() = prefs.getBoolean("station_history_enabled", false)
         set(value) = prefs.edit().putBoolean("station_history_enabled", value).apply()
+
+    var stationHistoryLimit: Int
+        get() = prefs.getInt("station_history_limit", 100)
+        set(value) = prefs.edit().putInt("station_history_limit", value).apply()
 
     var localDatabaseEnabled: Boolean
         get() = prefs.getBoolean("local_database_enabled", false)
@@ -238,7 +246,18 @@ class SettingsManager(context: Context) {
         val list = loadTrackHistory()
         list.remove(clean)
         list.add(0, clean)
-        while (list.size > 15) list.removeAt(list.size - 1)
+        val limit = trackHistoryLimit.coerceAtLeast(1)
+        while (list.size > limit) list.removeAt(list.size - 1)
+        val arr = JSONArray()
+        for (t in list) arr.put(t)
+        prefs.edit().putString("track_history_json", arr.toString()).apply()
+    }
+
+    fun trimTrackHistory() {
+        val list = loadTrackHistory()
+        val limit = trackHistoryLimit.coerceAtLeast(1)
+        if (list.size <= limit) return
+        while (list.size > limit) list.removeAt(list.size - 1)
         val arr = JSONArray()
         for (t in list) arr.put(t)
         prefs.edit().putString("track_history_json", arr.toString()).apply()
@@ -266,7 +285,18 @@ class SettingsManager(context: Context) {
         val list = loadStationHistory()
         list.removeAll { it.url == station.url }
         list.add(0, station)
-        while (list.size > 20) list.removeAt(list.size - 1)
+        val limit = stationHistoryLimit.coerceAtLeast(1)
+        while (list.size > limit) list.removeAt(list.size - 1)
+        val arr = JSONArray()
+        for (s in list) arr.put(s.toJson())
+        prefs.edit().putString("station_history_json", arr.toString()).apply()
+    }
+
+    fun trimStationHistory() {
+        val list = loadStationHistory()
+        val limit = stationHistoryLimit.coerceAtLeast(1)
+        if (list.size <= limit) return
+        while (list.size > limit) list.removeAt(list.size - 1)
         val arr = JSONArray()
         for (s in list) arr.put(s.toJson())
         prefs.edit().putString("station_history_json", arr.toString()).apply()

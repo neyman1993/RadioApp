@@ -523,25 +523,25 @@ object LocalizationData {
         return when (lang) {
             "tr" -> AboutData(
                 appName = "Radio Player",
-                version = "2.3 (Yapı 14)",
+                version = "2.4 (Yapı 15)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — dünyanın dört bir yanından binlerce çevrimiçi radyo istasyonunu dinlemek için hızlı, hafif ve tamamen erişilebilir bir uygulamadır. Yüksek kaliteli BASS ses motoru, 5 bantlı ekolayzer, yayın kaydı, uyku zamanlayıcısı, yerel çevrimdışı radyo veritabanı desteği ve görme engelli kullanıcılar (TalkBack) için tam optimizasyon içerir."
             )
             "en" -> AboutData(
                 appName = "Radio Player",
-                version = "2.3 (Build 14)",
+                version = "2.4 (Build 15)",
                 developer = "Neyman Agayev",
                 description = "Radio Player is a fast, lightweight, and fully accessible application for listening to thousands of online radio stations worldwide. It features high-fidelity BASS audio playback, a 5-band equalizer, audio recording, a sleep timer, an offline radio database, and full optimization for visually impaired users (TalkBack)."
             )
             "az" -> AboutData(
                 appName = "Radio Player",
-                version = "2.3 (Quruluş 14)",
+                version = "2.4 (Quruluş 15)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — BASS səs mühərriki, 5 zolaqlı ekvalayzer, efirin yazılması, yuxu taymeri, oflayn radio verilənlər bazası və görmə imkanı məhdud istifadəçilər (TalkBack) üçün tam optimizasiya ilə dünyanın hər yerindən minlərlə onlayn radio stansiyasını dinləmək üçün sürətli, yüngül və tam əlçatan tətbiqdir."
             )
             else -> AboutData(
                 appName = "Radio Player",
-                version = "2.3 (сборка 14)",
+                version = "2.4 (сборка 15)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — быстрое, лёгкое и полностью доступное приложение для прослушивания тысяч онлайн-радиостанций со всего мира. Включает высококачественный BASS аудиодвижок, 5-полосный эквалайзер, запись эфира, таймер сна, автономную базу радиостанций и глубокую оптимизацию для людей с нарушением зрения (TalkBack)."
             )
@@ -579,7 +579,7 @@ object LocalizationData {
                 HelpTopic(
                     6,
                     "6. Yayın Kaydı ve Şarkı Arama",
-                    "Yayın Kaydı:\nMini oynatıcıdaki kırmızı kayıt düğmesine dokunduğunuzda canlı yayın anında kaydedilmeye başlar. Tekrar dokunduğunuzda kayıt durdurulur ve ses dosyası cihazınıza kaydedilir. Ayarlar bölümünden kayıt formatını (.mp3, .aac, .flac) ve hedef kayıt klasörünü dilediğiniz gibi belirleyebilirsiniz.\n\nŞarkı Arama:\nÇalan şarkının adını öğrenmek veya dinlemek için istasyon menüsünden «Şarkıyı ara (Spotify, Deezer...)» seçeneğini kullanın. Şarkıyı tek tıkla Spotify, Deezer, YouTube veya Google üzerinde aratabilirsiniz.\n\nSon Dinlenen Şarkılar:\nAyarlar'da bu özellik açıldığında, radyolarda çalan son 15 şarkı otomatik olarak kaydedilir ve ana menüdeki «Son dinlenen şarkılar» sekmesinde listelenir."
+                    "Yayın Kaydı:\nMini oynatıcıdaki kırmızı kayıt düğmesine dokunduğunuzda canlı yayın anında kaydedilmeye başlar. Tekrar dokunduğunuzda kayıt durdurulur ve ses dosyası cihazınıza kaydedilir. Ayarlar bölümünden kayıt formatını (.mp3, .aac, .flac) ve hedef kayıt klasörünü dilediğiniz gibi belirleyebilirsiniz.\n\nŞarkı Arama:\nÇalan şarkının adını öğrenmek veya dinlemek için istasyon menüsünden «Şarkıyı ara (Spotify, Deezer...)» seçeneğini kullanın. Şarkıyı tek tıkla Spotify, Deezer, YouTube veya Google üzerinde aratabilirsiniz.\n\nSon Dinlenen Şarkılar:\nAyarlar'da bu özellik açıldığında, radyolarda çalan şarkılar otomatik olarak kaydedilir (varsayılan olarak son 100 şarkı, 15 ile 500 arası ayarlanabilir) ve ana menüdeki «Son dinlenen şarkılar» sekmesinde listelenir."
                 ),
                 HelpTopic(
                     7,
@@ -599,7 +599,7 @@ object LocalizationData {
                 HelpTopic(
                     10,
                     "10. Tüm Uygulama Ayarları",
-                    "Ayarlar menüsündeki tüm seçenekler ve açıklamaları:\n\n- Tema: Sistem teması, Açık veya Koyu tema.\n- Uygulama Dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekolayzer: Ses tonu profilleri ve 5 frekans bandı.\n- Önbelleğe Alma: İnternet yavaşladığında takılmaları önlemek için önbellek süresi (1 ile 30 saniye arası).\n- Minimum Bit Hızı: Düşük kaliteli istasyonları gizler (Tümü, 64, 128, 192, 256, 320 kbps).\n- Kopyaları Gizle: Aynı isimdeki mükerrer istasyonları filtreler.\n- Yerel Veritabanı: İnternetsiz katalog kullanımı.\n- Kayıt Formatı ve Klasörü: .mp3, .aac, .flac ve kayıt dizini.\n- Ses Odağı Yönetimi: Telefon çaldığında veya video açıldığında radyoyu otomatik duraklatır.\n- Kulaklık çıkarıldığında otomatik duraklat: Sesin hoparlörden aniden dışarı çıkmasını engeller.\n- Yumuşak ses geçişi: Sesin yumuşakça yükselip alçalması.\n- İstasyon Geçmişi: Son dinlenen 20 istasyon.\n- Son dinlenen şarkılar: Son duyulan 15 şarkı adı.\n- Başlangıçta otomatik oynat: Uygulama açıldığında son radyoyu otomatik başlatır.\n- Ağ kesildiğinde otomatik yeniden bağlan: Bağlantı koptuğunda otomatik dener.\n- Çalışmayan istasyonda otomatik sonrakine geç: Yayın çalışmıyorsa sıradaki istasyona atlar.\n- Arka Planda Çalışma ve Pil: Ekran kapalıyken sistemin uygulamayı kapatmaması için pil kısıtlamalarını kaldırma kısayolu."
+                    "Ayarlar menüsündeki tüm seçenekler ve açıklamaları:\n\n- Tema: Sistem teması, Açık veya Koyu tema.\n- Uygulama Dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekolayzer: Ses tonu profilleri ve 5 frekans bandı.\n- Önbelleğe Alma: İnternet yavaşladığında takılmaları önlemek için önbellek süresi (1 ile 30 saniye arası).\n- Minimum Bit Hızı: Düşük kaliteli istasyonları gizler (Tümü, 64, 128, 192, 256, 320 kbps).\n- Kopyaları Gizle: Aynı isimdeki mükerrer istasyonları filtreler.\n- Yerel Veritabanı: İnternetsiz katalog kullanımı.\n- Kayıt Formatı ve Klasörü: .mp3, .aac, .flac ve kayıt dizini.\n- Ses Odağı Yönetimi: Telefon çaldığında veya video açıldığında radyoyu otomatik duraklatır.\n- Kulaklık çıkarıldığında otomatik duraklat: Sesin hoparlörden aniden dışarı çıkmasını engeller.\n- Yumuşak ses geçişi: Sesin yumuşakça yükselip alçalması.\n- İstasyon Geçmişi ve Saklanan İstasyon Sayısı: Son dinlenen istasyonları kaydeder (varsayılan 100, 20 ile 500 arası ayarlanabilir).\n- Son dinlenen şarkılar ve Saklanan Şarkı Sayısı: Radyoda duyulan şarkı adlarını kaydeder (varsayılan 100, 15 ile 500 arası ayarlanabilir).\n- Başlangıçta otomatik oynat: Uygulama açıldığında son radyoyu otomatik başlatır.\n- Ağ kesildiğinde otomatik yeniden bağlan: Bağlantı koptuğunda otomatik dener.\n- Çalışmayan istasyonda otomatik sonrakine geç: Yayın çalışmıyorsa sıradaki istasyona atlar.\n- Arka Planda Çalışma ve Pil: Ekran kapalıyken sistemin uygulamayı kapatmaması için pil kısıtlamalarını kaldırma kısayolu."
                 ),
                 HelpTopic(
                     11,
@@ -636,7 +636,7 @@ object LocalizationData {
                 HelpTopic(
                     6,
                     "6. Audio Recording & Song Search",
-                    "Audio Recording:\nTap the record button in the mini-player. Broadcast recording begins immediately without lag. Tap again to stop and save the audio file. In Settings, you can choose the recording format (.mp3, .aac, .flac) and specify a custom destination folder.\n\nSong Search:\nTo look up the currently playing song, open the station menu and select «Search song (Spotify, Deezer...)». This launches the track directly in Spotify, Deezer, YouTube, or Google Search.\n\nTrack History:\nWhen enabled in Settings, the «Track History» tab records the last 15 songs identified on air."
+                    "Audio Recording:\nTap the record button in the mini-player. Broadcast recording begins immediately without lag. Tap again to stop and save the audio file. In Settings, you can choose the recording format (.mp3, .aac, .flac) and specify a custom destination folder.\n\nSong Search:\nTo look up the currently playing song, open the station menu and select «Search song (Spotify, Deezer...)». This launches the track directly in Spotify, Deezer, YouTube, or Google Search.\n\nTrack History:\nWhen enabled in Settings, the «Track History» tab records songs identified on air (100 by default, configurable from 15 up to 500 in Settings)."
                 ),
                 HelpTopic(
                     7,
@@ -656,7 +656,7 @@ object LocalizationData {
                 HelpTopic(
                     10,
                     "10. All Application Settings",
-                    "Comprehensive overview of application preferences:\n\n- Theme: System, Light, Dark.\n- App Language: System, Русский, Türkçe, English, Azərbaycan dili.\n- Equalizer: Presets and 5-band manual curve.\n- Buffering: Audio stutter prevention on slow connections (1 to 30 seconds).\n- Minimum Bitrate: Filter out low-quality streams.\n- Hide duplicates: Hide duplicate entries in lists.\n- Local Database: Manage the offline radio directory.\n- Recording Format & Folder: Select .mp3, .aac, .flac and storage destination.\n- Audio Focus: Pause or duck audio during calls and notifications.\n- Pause on unplug: Halts playback immediately if headphones or Bluetooth disconnect.\n- Fade in / out: Smooth volume changes.\n- Station History: Recent 20 played stations.\n- Track History: Recent 15 detected songs.\n- Autoplay at start: Resume last station when opening the app.\n- Auto-reconnect: Reconnect on network drops.\n- Auto-switch on broken station: Automatically jumps to the next playlist station if a stream fails.\n- Background operation & battery: Shortcut to disable Android battery optimization for uninterrupted playback."
+                    "Comprehensive overview of application preferences:\n\n- Theme: System, Light, Dark.\n- App Language: System, Русский, Türkçe, English, Azərbaycan dili.\n- Equalizer: Presets and 5-band manual curve.\n- Buffering: Audio stutter prevention on slow connections (1 to 30 seconds).\n- Minimum Bitrate: Filter out low-quality streams.\n- Hide duplicates: Hide duplicate entries in lists.\n- Local Database: Manage the offline radio directory.\n- Recording Format & Folder: Select .mp3, .aac, .flac and storage destination.\n- Audio Focus: Pause or duck audio during calls and notifications.\n- Pause on unplug: Halts playback immediately if headphones or Bluetooth disconnect.\n- Fade in / out: Smooth volume changes.\n- Station History & Stored Stations Limit: Saves recently played stations (default 100, configurable from 20 up to 500).\n- Track History & Stored Tracks Limit: Saves detected song titles (default 100, configurable from 15 up to 500).\n- Autoplay at start: Resume last station when opening the app.\n- Auto-reconnect: Reconnect on network drops.\n- Auto-switch on broken station: Automatically jumps to the next playlist station if a stream fails.\n- Background operation & battery: Shortcut to disable Android battery optimization for uninterrupted playback."
                 ),
                 HelpTopic(
                     11,
@@ -693,7 +693,7 @@ object LocalizationData {
                 HelpTopic(
                     6,
                     "6. Efir Yazılışı və Mahnı Axtarışı",
-                    "Efir Yazılışı:\nMini pleyerdəki qırmızı yazılış düyməsinə toxunaraq canlı efiri yaddaşa yazmağa başlaya bilərsiniz. Yenidən toxunduqda yazılış dayanır və fayl saxlanılır. Ayarlar bölməsindən formatı (.mp3, .aac, .flac) və qovluğu seçə bilərsiniz.\n\nMahnı Axtarışı:\nÇalan mahnını tapmaq üçün stansiya menyusundan «Mahnını axtar (Spotify, Deezer...)» seçin. Mahnı dərhal Spotify, Deezer, YouTube və ya Google-da açılır.\n\nSon Dinlənilən Mahnılar:\nAyarlarda bu seçim aktiv olduqda, radioda səslənən son 15 mahnı yadda saxlanılır və əsas menyuda nümayiş olunur."
+                    "Efir Yazılışı:\nMini pleyerdəki qırmızı yazılış düyməsinə toxunaraq canlı efiri yaddaşa yazmağa başlaya bilərsiniz. Yenidən toxunduqda yazılış dayanır və fayl saxlanılır. Ayarlar bölməsindən formatı (.mp3, .aac, .flac) və qovluğu seçə bilərsiniz.\n\nMahnı Axtarışı:\nÇalan mahnını tapmaq üçün stansiya menyusundan «Mahnını axtar (Spotify, Deezer...)» seçin. Mahnı dərhal Spotify, Deezer, YouTube və ya Google-da açılır.\n\nSon Dinlənilən Mahnılar:\nAyarlarda bu seçim aktiv olduqda, radioda səslənən mahnılar yadda saxlanılır (standart olaraq 100 mahnı, 15-dən 500-ə qədər tənzimlənə bilər) və əsas menyuda nümayiş olunur."
                 ),
                 HelpTopic(
                     7,
@@ -713,7 +713,7 @@ object LocalizationData {
                 HelpTopic(
                     10,
                     "10. Bütün Tətbiq Parametrləri",
-                    "Ayarlar menyusundakı bütün parametrlər:\n\n- Görünüş mövzusu: Sistem, Açıq, Qaranlıq.\n- Tətbiq dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekvalayzer: Hazır profillər və 5 zolaq.\n- Buferləmə: Səs kəsilmələrinin qarşısını almaq üçün bufer müddəti (1-30 saniyə).\n- Minimum bit sürəti: Zəif keyfiyyətli axınları filtrləmə.\n- Dublikatları gizlət: Eyni adlı stansiyaları birləşdirir.\n- Yerli baza: radio_database.json endirmə, seçmə və silmə.\n- Yazılış formatı və qovluğu: .mp3, .aac, .flac və yaddaş qovluğu.\n- Səs fokusu idarəetməsi: Zənglər zamanı radionu avtomatik dayandırma.\n- Qulaqlıq çıxarıldıqda fasilə: Səsin xarici dinamikə çıxmasının qarşısını alır.\n- Səsin tədricən dəyişməsi: Yumşaq səs keçidləri.\n- Stansiya tarixçəsi: Son 20 stansiya.\n- Son dinlənilən mahnılar: Son 15 mahnı adı.\n- Açılışda avtomatik oynatma: Tətbiq açılanda son stansiyanı başlatma.\n- Şəbəkə kəsildikdə yenidən qoşulma: İnternet bərpa olunduqda davam etmə.\n- İşləməyən stansiyada avtomatik növbətiyə keçid: Axın xətasında dərhal sonrakı stansiyanı oxutma.\n- Arxa planda iş və batareya: Ekran sönülü olarkən fasiləsiz oxutma üçün batareya məhdudiyyətlərini ləğv etmə."
+                    "Ayarlar menyusundakı bütün parametrlər:\n\n- Görünüş mövzusu: Sistem, Açıq, Qaranlıq.\n- Tətbiq dili: Sistem, Русский, Türkçe, English, Azərbaycan dili.\n- Ekvalayzer: Hazır profillər və 5 zolaq.\n- Buferləmə: Səs kəsilmələrinin qarşısını almaq üçün bufer müddəti (1-30 saniyə).\n- Minimum bit sürəti: Zəif keyfiyyətli axınları filtrləmə.\n- Dublikatları gizlət: Eyni adlı stansiyaları birləşdirir.\n- Yerli baza: radio_database.json endirmə, seçmə və silmə.\n- Yazılış formatı və qovluğu: .mp3, .aac, .flac və yaddaş qovluğu.\n- Səs fokusu idarəetməsi: Zənglər zamanı radionu avtomatik dayandırma.\n- Qulaqlıq çıxarıldıqda fasilə: Səsin xarici dinamikə çıxmasının qarşısını alır.\n- Səsin tədricən dəyişməsi: Yumşaq səs keçidləri.\n- Stansiya tarixçəsi və Saxlanılan stansiya sayı: Son dinlənilən stansiyaları saxlayır (standart 100, 20-dən 500-ə qədər).\n- Son dinlənilən mahnılar və Saxlanılan mahnı sayı: Tanınan mahnı adlarını saxlayır (standart 100, 15-dən 500-ə qədər).\n- Açılışda avtomatik oynatma: Tətbiq açılanda son stansiyanı başlatma.\n- Şəbəkə kəsildikdə yenidən qoşulma: İnternet bərpa olunduqda davam etmə.\n- İşləməyən stansiyada avtomatik növbətiyə keçid: Axın xətasında dərhal sonrakı stansiyanı oxutma.\n- Arxa planda iş və batareya: Ekran sönülü olarkən fasiləsiz oxutma üçün batareya məhdudiyyətlərini ləğv etmə."
                 ),
                 HelpTopic(
                     11,
@@ -750,7 +750,7 @@ object LocalizationData {
                 HelpTopic(
                     6,
                     "6. Запись эфира и поиск песен",
-                    "Запись прямого эфира:\nНажмите кнопку записи в мини-плеере. Запись начнётся мгновенно. Повторное нажатие остановит запись и сохранит аудиофайл. В Настройках можно выбрать желаемый аудиоформат (.mp3, .aac, .flac) и указать свою папку для сохранения.\n\nПоиск песен:\nВ меню станции выберите «Найти песню (Spotify, Deezer...)». Приложение откроет трек в Spotify, Deezer, YouTube или Google Search.\n\nИстория треков:\nПри включении опции «История треков» в Настройках, в главном меню появляется пункт «История треков», где сохраняются последние 15 распознанных композиций."
+                    "Запись прямого эфира:\nНажмите кнопку записи в мини-плеере. Запись начнётся мгновенно. Повторное нажатие остановит запись и сохранит аудиофайл. В Настройках можно выбрать желаемый аудиоформат (.mp3, .aac, .flac) и указать свою папку для сохранения.\n\nПоиск песен:\nВ меню станции выберите «Найти песню (Spotify, Deezer...)». Приложение откроет трек в Spotify, Deezer, YouTube или Google Search.\n\nИстория треков:\nПри включении опции «История треков» в Настройках, в главном меню появляется пункт «История треков», где сохраняются распознанные композиции (по умолчанию 100 треков, количество настраивается от 15 до 500)."
                 ),
                 HelpTopic(
                     7,
@@ -770,7 +770,7 @@ object LocalizationData {
                 HelpTopic(
                     10,
                     "10. Все настройки приложения",
-                    "Подробное описание параметров меню «Настройки»:\n\n- Тема оформления: Системная, Светлая, Тёмная.\n- Язык приложения: Системный, Русский, Türkçe, English, Azərbaycan dili.\n- Эквалайзер: выбор пресетов и ручная регулировка 5 полос.\n- Буферизация: размер буфера звука для защиты от заиканий (1-30 сек).\n- Минимальный битрейт: отсеивание потоков низкого качества.\n- Скрывать дубликаты станций: скрывает одинаковые станции в списке.\n- Локальная база: скачивание, выбор и удаление radio_database.json.\n- Формат записи и папка: выбор .mp3, .aac, .flac и каталога для файлов.\n- Управление аудиофокусом: автопауза или приглушение при звонках и уведомлениях.\n- Автопауза при отключении наушников: останавливает радио при отсоединении наушников или Bluetooth-гарнитуры.\n- Плавное нарастание и затухание: мягкие переходы громкости.\n- История станций: сохранение последних 20 включённых станций.\n- История треков: сохранение последних 15 распознанных песен.\n- Автовоспроизведение при запуске: запуск последней станции при старте приложения.\n- Автопереподключение при обрыве сети: повторные попытки при сбое связи.\n- Переключать на следующую при нерабочей станции: автоматический переход к следующей станции в списке, если текущая не отвечает.\n- Фоновая работа и батарея: отключение ограничений энергосбережения для стабильной работы в фоне при выключенном экране."
+                    "Подробное описание параметров меню «Настройки»:\n\n- Тема оформления: Системная, Светлая, Тёмная.\n- Язык приложения: Системный, Русский, Türkçe, English, Azərbaycan dili.\n- Эквалайзер: выбор пресетов и ручная регулировка 5 полос.\n- Буферизация: размер буфера звука для защиты от заиканий (1-30 сек).\n- Минимальный битрейт: отсеивание потоков низкого качества.\n- Скрывать дубликаты станций: скрывает одинаковые станции в списке.\n- Локальная база: скачивание, выбор и удаление radio_database.json.\n- Формат записи и папка: выбор .mp3, .aac, .flac и каталога для файлов.\n- Управление аудиофокусом: автопауза или приглушение при звонках и уведомлениях.\n- Автопауза при отключении наушников: останавливает радио при отсоединении наушников или Bluetooth-гарнитуры.\n- Плавное нарастание и затухание: мягкие переходы громкости.\n- История станций и количество хранимых станций: сохранение последних включённых станций (по умолчанию 100, настраивается от 20 до 500).\n- История треков и количество хранимых треков: сохранение распознанных песен (по умолчанию 100, настраивается от 15 до 500).\n- Автовоспроизведение при запуске: запуск последней станции при старте приложения.\n- Автопереподключение при обрыве сети: повторные попытки при сбое связи.\n- Переключать на следующую при нерабочей станции: автоматический переход к следующей станции в списке, если текущая не отвечает.\n- Фоновая работа и батарея: отключение ограничений энергосбережения для стабильной работы в фоне при выключенном экране."
                 ),
                 HelpTopic(
                     11,

@@ -943,7 +943,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun addSettingItem(layout: LinearLayout, title: String, displayNames: Array<String>, values: Array<String>, currentValue: () -> String, onSelected: (String) -> Unit) {
+    private fun addSettingItem(layout: LinearLayout, title: String, displayNames: Array<String>, values: Array<String>, currentValue: () -> String, onSelected: (String) -> Unit): Button {
         val btn = Button(this).apply {
             isAllCaps = false
             val current = currentValue()
@@ -969,6 +969,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         layout.addView(btn)
+        return btn
     }
 
     private fun addSwitchSetting(
@@ -1253,15 +1254,60 @@ class MainActivity : AppCompatActivity() {
             settings.pauseOnUnplug = it
         }
 
-        addSwitchSetting(layout, getStr("История прослушанных треков", "Çalınan parçaların geçmişi"), settings.trackHistoryEnabled) {
+        lateinit var btnTrackLimit: Button
+        addSwitchSetting(layout, getStr("История прослушанных треков", "Son dinlenen şarkılar"), settings.trackHistoryEnabled) {
             settings.trackHistoryEnabled = it
             btnTrackHistoryTab.visibility = if (it) View.VISIBLE else View.GONE
+            btnTrackLimit.visibility = if (it) View.VISIBLE else View.GONE
         }
 
+        val trackLimitNames = arrayOf(
+            "15",
+            "30",
+            "50",
+            "100" + getStr(" (По умолчанию)", " (Varsayılan)"),
+            "200",
+            "500"
+        )
+        val trackLimitValues = arrayOf("15", "30", "50", "100", "200", "500")
+        btnTrackLimit = addSettingItem(
+            layout,
+            getStr("Количество хранимых треков", "Saklanan şarkı sayısı", "Stored tracks limit", "Saxlanılan mahnı sayı"),
+            trackLimitNames,
+            trackLimitValues,
+            { settings.trackHistoryLimit.toString() }
+        ) { newLimit ->
+            settings.trackHistoryLimit = newLimit.toInt()
+            settings.trimTrackHistory()
+        }
+        btnTrackLimit.visibility = if (settings.trackHistoryEnabled) View.VISIBLE else View.GONE
+
+        lateinit var btnStationLimit: Button
         addSwitchSetting(layout, getStr("История станций (Недавние)", "Son çalınan istasyonlar geçmişi"), settings.stationHistoryEnabled) {
             settings.stationHistoryEnabled = it
             btnRecentTab.visibility = if (it) View.VISIBLE else View.GONE
+            btnStationLimit.visibility = if (it) View.VISIBLE else View.GONE
         }
+
+        val stationLimitNames = arrayOf(
+            "20",
+            "50",
+            "100" + getStr(" (По умолчанию)", " (Varsayılan)"),
+            "200",
+            "500"
+        )
+        val stationLimitValues = arrayOf("20", "50", "100", "200", "500")
+        btnStationLimit = addSettingItem(
+            layout,
+            getStr("Количество хранимых станций", "Saklanan istasyon sayısı", "Stored stations limit", "Saxlanılan stansiya sayı"),
+            stationLimitNames,
+            stationLimitValues,
+            { settings.stationHistoryLimit.toString() }
+        ) { newLimit ->
+            settings.stationHistoryLimit = newLimit.toInt()
+            settings.trimStationHistory()
+        }
+        btnStationLimit.visibility = if (settings.stationHistoryEnabled) View.VISIBLE else View.GONE
 
         val currentFolderText = if (settings.recFolderUri.isNotEmpty()) getStr("Выбрана своя папка", "Özel klasör seçildi") else getStr("Папка Music на телефоне", "Telefonda Music klasörü")
         folderDisplay = Button(this).apply {
@@ -2060,8 +2106,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         val titles = tracks.toTypedArray()
+        val limit = settings.trackHistoryLimit
         AlertDialog.Builder(this)
-            .setTitle(getStr("История треков (последние 15)", "Son dinlenen şarkılar (son 15)"))
+            .setTitle(
+                getStr(
+                    "История треков (последние $limit)",
+                    "Son dinlenen şarkılar (son $limit)",
+                    "Track history (last $limit)",
+                    "Son dinlənilən mahnılar (son $limit)"
+                )
+            )
             .setItems(titles) { _, which ->
                 val track = tracks[which]
                 showTrackActionDialog(track)
