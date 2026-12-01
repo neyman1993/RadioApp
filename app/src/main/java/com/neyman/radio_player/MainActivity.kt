@@ -4,10 +4,14 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.content.*
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.*
 import android.provider.DocumentsContract
@@ -597,19 +601,50 @@ class MainActivity : AppCompatActivity() {
         settingsScroll.addView(createSettingsLayout())
 
         val isNight = isNightModeActive()
+        val panelTopDivider = GradientDrawable().apply {
+            setColor(if (isNight) Color.parseColor("#E2E8F0") else Color.parseColor("#111827"))
+        }
+        val panelBody = GradientDrawable().apply {
+            setColor(if (isNight) Color.parseColor("#181A20") else Color.parseColor("#E8EDF2"))
+        }
+        val panelBg = LayerDrawable(arrayOf(panelTopDivider, panelBody)).apply {
+            setLayerInset(1, 0, dpToPx(2), 0, 0)
+        }
+
+        fun styleContrastPlayerButton(btn: Button, isPrimary: Boolean) {
+            val fillColor = if (isNight) {
+                if (isPrimary) Color.parseColor("#FFFFFF") else Color.parseColor("#E8EEF5")
+            } else {
+                if (isPrimary) Color.parseColor("#0A2E5C") else Color.parseColor("#1A202C")
+            }
+            val strokeColor = if (isNight) Color.parseColor("#FFFFFF") else Color.parseColor("#000000")
+            val textColor = if (isNight) Color.parseColor("#000000") else Color.parseColor("#FFFFFF")
+            val rippleColor = if (isNight) Color.parseColor("#33000000") else Color.parseColor("#44FFFFFF")
+
+            val shape = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(10).toFloat()
+                setColor(fillColor)
+                setStroke(dpToPx(2), strokeColor)
+            }
+            btn.background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null)
+            btn.backgroundTintList = null
+            btn.setTextColor(textColor)
+        }
+
         miniPlayerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
-            setBackgroundColor(if (isNight) Color.parseColor("#212121") else Color.parseColor("#ECEFF1"))
+            setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+            background = panelBg
         }
 
         stationNameText = TextView(this).apply {
             text = getStr("Радио не выбрано", "Radyo seçilmedi")
             textSize = 18f
-            setTextColor(if (isNight) Color.WHITE else Color.parseColor("#111111"))
+            setTextColor(if (isNight) Color.parseColor("#FFFFFF") else Color.parseColor("#000000"))
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(6))
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(8))
             isFocusable = true
             setOnClickListener { showMiniPlayerMenu() }
         }
@@ -620,7 +655,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val btnControlParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(dpToPx(4), dpToPx(2), dpToPx(4), dpToPx(4))
+            setMargins(dpToPx(5), dpToPx(2), dpToPx(5), dpToPx(4))
         }
 
         val btnPrevBtn = Button(this).apply {
@@ -632,7 +667,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dpToPx(4), dpToPx(12), dpToPx(4), dpToPx(12))
             layoutParams = btnControlParams
             setOnClickListener { playPrev() }
-        }
+        }.also { styleContrastPlayerButton(it, isPrimary = false) }
         btnPlayPause = Button(this).apply {
             text = getStr("Воспроизвести", "Oynat")
             textSize = 17f
@@ -642,7 +677,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dpToPx(4), dpToPx(12), dpToPx(4), dpToPx(12))
             layoutParams = btnControlParams
             setOnClickListener { togglePlayPause() }
-        }
+        }.also { styleContrastPlayerButton(it, isPrimary = true) }
         val btnNextBtn = Button(this).apply {
             text = getStr("Следующий", "Sonraki")
             textSize = 17f
@@ -652,7 +687,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dpToPx(4), dpToPx(12), dpToPx(4), dpToPx(12))
             layoutParams = btnControlParams
             setOnClickListener { playNext() }
-        }
+        }.also { styleContrastPlayerButton(it, isPrimary = false) }
         
         controlsLayout.addView(btnPrevBtn)
         controlsLayout.addView(btnPlayPause)

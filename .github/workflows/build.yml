@@ -45,32 +45,32 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.10
-        name: "Radio Player v2.10"
+        tag_name: v2.11
+        name: "Radio Player v2.11"
         body: |
           [lang:ru]
-          ### Что нового в версии 2.10:
-          - Полный аудит и исправление перевода всех динамических сообщений и уведомлений на все 4 языка (включая «Загружено X стран/станций/жанров», сообщения локальной базы, эквалайзер, таймер сна, сортировку избранного и ошибки сети)
-          - Список языков в Настройках отсортирован по алфавиту («Системный» остаётся первым)
-          - Обновлена информация о версии в «О программе» (версия 2.10, сборка 21)
+          ### Что нового в версии 2.11:
+          - Высококонтрастные кнопки управления мини-плеером для людей со слабым зрением: в светлой теме кнопки отображаются тёмными с белым текстом и чёткой рамкой, а в тёмной теме — светлыми с чёрным текстом
+          - Добавлена чёткая контрастная разделительная линия между списком и панелью плеера
+          - Обновлена справка и раздел «О программе» (версия 2.11, сборка 22)
 
           [lang:tr]
-          ### Sürüm 2.10 yenilikleri:
-          - Tüm 4 dildeki eksik çeviriler ve dinamik mesajlar (ülke/istasyon/tür sayıları, yerel veritabanı durumları, ekolayzer bantları, uyku zamanlayıcısı vb.) tamamen düzeltildi
-          - Ayarlardaki dil listesi alfabetik sıraya göre düzenlendi («Sistem» en üstte kalır)
-          - Hakkında bölümündeki sürüm bilgisi güncellendi (2.10, Yapı 21)
+          ### Sürüm 2.11 yenilikleri:
+          - Az gören kullanıcılar için yüksek kontrastlı oynatıcı kontrolleri: açık temada oynatıcı düğmeleri koyu renkte ve beyaz yazılı, koyu temada ise açık renkte ve siyah yazılı olarak gösterilir
+          - Liste ile oynatıcı paneli arasına belirgin kontrastlı ayırıcı çizgi eklendi
+          - Kılavuz ve Hakkında bölümü güncellendi (2.11, Yapı 22)
 
           [lang:en]
-          ### What's new in v2.10:
-          - Complete localization audit & fixes across all 4 languages for all dynamic announcements, status messages, equalizer bands, sleep timer, local database stats, and network errors
-          - Sorted languages alphabetically in Settings ("System" remains first)
-          - Updated version info in About (v2.10, Build 21)
+          ### What's new in v2.11:
+          - High-contrast mini-player controls for low-vision accessibility: control buttons appear dark with white text in Light theme, and bright/light with black text in Dark theme
+          - Added a high-contrast divider between the list and player bar
+          - Updated User Guide and About (v2.11, Build 22)
 
           [lang:az]
-          ### 2.10 versiyasındakı yeniliklər:
-          - Bütün 4 dildə qalan dinamik mətnlər və bildirişlər (ölkə, stansiya, janr sayları, yerli baza statusu, ekvalayzer, yuxu taymeri və xətalar) tam tərcümə olundu və düzəldildi
-          - Ayarlardakı dil siyahısı əlifba sırası ilə düzüldü («Sistem» birinci qalır)
-          - «Proqram haqqında» bölməsindəki versiya yeniləndi (2.10, Quruluş 21)
+          ### 2.11 versiyasındakı yeniliklər:
+          - Zəif görən istifadəçilər üçün yüksək kontrastlı pleyer düymələri: açıq mövzuda idarəetmə düymələri tünd rəngdə (ağ yazı ilə), qaranlıq mövzuda isə açıq rəngdə (qara yazı ilə) göstərilir
+          - Siyahı ilə pleyer paneli arasına aydın ayırıcı xətt əlavə edildi
+          - Bələdçi və «Proqram haqqında» bölməsi yeniləndi (2.11, Quruluş 22)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

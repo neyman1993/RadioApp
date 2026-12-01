@@ -559,25 +559,25 @@ object LocalizationData {
         return when (lang) {
             "tr" -> AboutData(
                 appName = "Radio Player",
-                version = "2.10 (Yapı 21)",
+                version = "2.11 (Yapı 22)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — dünyanın dört bir yanından binlerce çevrimiçi radyo istasyonunu dinlemek için hızlı, hafif ve tamamen erişilebilir bir uygulamadır. Yüksek kaliteli BASS ses motoru, 5 bantlı ekolayzer, yayın kaydı, uyku zamanlayıcısı, yerel çevrimdışı radyo veritabanı desteği ve görme engelli kullanıcılar (TalkBack) için tam optimizasyon içerir."
             )
             "en" -> AboutData(
                 appName = "Radio Player",
-                version = "2.10 (Build 21)",
+                version = "2.11 (Build 22)",
                 developer = "Neyman Agayev",
                 description = "Radio Player is a fast, lightweight, and fully accessible application for listening to thousands of online radio stations worldwide. It features high-fidelity BASS audio playback, a 5-band equalizer, audio recording, a sleep timer, an offline radio database, and full optimization for visually impaired users (TalkBack)."
             )
             "az" -> AboutData(
                 appName = "Radio Player",
-                version = "2.10 (Quruluş 21)",
+                version = "2.11 (Quruluş 22)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — BASS səs mühərriki, 5 zolaqlı ekvalayzer, efirin yazılması, yuxu taymeri, oflayn radio verilənlər bazası və görmə imkanı məhdud istifadəçilər (TalkBack) üçün tam optimizasiya ilə dünyanın hər yerindən minlərlə onlayn radio stansiyasını dinləmək üçün sürətli, yüngül və tam əlçatan tətbiqdir."
             )
             else -> AboutData(
                 appName = "Radio Player",
-                version = "2.10 (сборка 21)",
+                version = "2.11 (сборка 22)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — быстрое, лёгкое и полностью доступное приложение для прослушивания тысяч онлайн-радиостанций со всего мира. Включает высококачественный BASS аудиодвижок, 5-полосный эквалайзер, запись эфира, таймер сна, автономную базу радиостанций и глубокую оптимизацию для людей с нарушением зрения (TalkBack)."
             )
@@ -640,7 +640,7 @@ object LocalizationData {
                 HelpTopic(
                     11,
                     "11. TalkBack ve Erişilebilirlik",
-                    "Uygulama baştan sona görme engelli dostu standartlara uygun olarak kodlanmıştır:\n\n- Emojiler ve okunması zor semboller temizlenmiştir; her düğme amaca uygun net ifadelere sahiptir.\n- Ayarlar bölümündeki tüm anahtarlar başlıklarıyla birleştirilmiştir: tek bir kaydırma hareketiyle öğenin adı ve açık/kapalı durumu okunur.\n- İstasyon listelerinde TalkBack yerel eylemler menüsü (parmağı yukarı sonra sağa kaydırma) desteklenir: Çal, Favorilere ekle, Bilgi, Paylaş, Dışa aktar, Sırasını değiştir eylemleri doğrudan seçilebilir.\n- Şarkı adları, bağlantı durumları ve zamanlayıcı bildirimleri anında sesli olarak duyurulur."
+                    "Uygulama baştan sona görme engelli dostu standartlara uygun olarak kodlanmıştır:\n\n- Emojiler ve okunması zor semboller temizlenmiştir; her düğme amaca uygun net ifadelere sahiptir.\n- Ayarlar bölümündeki tüm anahtarlar başlıklarıyla birleştirilmiştir: tek bir kaydırma hareketiyle öğenin adı ve açık/kapalı durumu okunur.\n- İstasyon listelerinde TalkBack yerel eylemler menüsü (parmağı yukarı sonra sağa kaydırma) desteklenir: Çal, Favorilere ekle, Bilgi, Paylaş, Dışa aktar, Sırasını değiştir eylemleri doğrudan seçilebilir.\n- Şarkı adları, bağlantı durumları ve zamanlayıcı bildirimleri anında sesli olarak duyurulur.\n- Yüksek kontrastlı oynatıcı kontrolleri: Az gören kullanıcıların düğmeleri kolayca fark edebilmesi için açık temada oynatıcı kontrolleri koyu renkte (beyaz yazılı), koyu temada ise açık renkte (siyah yazılı) gösterilir."
                 )
             )
             "en" -> listOf(
@@ -697,7 +697,7 @@ object LocalizationData {
                 HelpTopic(
                     11,
                     "11. TalkBack & Accessibility",
-                    "Radio Player is built with strict screen reader accessibility standards:\n\n- Free of confusing emojis and decorative symbols; every element has an unambiguous content description.\n- Settings toggles are merged with labels so state is announced in one swipe (e.g. «Pause on headphone unplug, switch off»), eliminating empty swipes.\n- Station items support TalkBack Actions (swipe up then right) to quickly trigger Play, Add to Favorites, Station Info, Share, Export, or Reorder.\n- Live metadata changes, sleep timer countdowns, and network connection updates are announced audibly."
+                    "Radio Player is built with strict screen reader accessibility standards:\n\n- Free of confusing emojis and decorative symbols; every element has an unambiguous content description.\n- Settings toggles are merged with labels so state is announced in one swipe (e.g. «Pause on headphone unplug, switch off»), eliminating empty swipes.\n- Station items support TalkBack Actions (swipe up then right) to quickly trigger Play, Add to Favorites, Station Info, Share, Export, or Reorder.\n- Live metadata changes, sleep timer countdowns, and network connection updates are announced audibly.\n- High-contrast player controls: For low-vision accessibility, the mini-player control buttons appear dark with white text in Light theme, and bright/light with black text in Dark theme."
                 )
             )
             "az" -> listOf(
@@ -754,7 +754,7 @@ object LocalizationData {
                 HelpTopic(
                     11,
                     "11. TalkBack və Əlçatanlıq",
-                    "Tətbiq görmə imkanı məhdud istifadəçilər üçün ən yüksək standartlara cavab verir:\n\n- Bütün düymələr və elementlər emojilər və lazımsız işarələr olmadan aydın səsləndirilir.\n- Ayarlardakı açarlar başlıqlarla birləşdirilmişdir: vəziyyət tək bir jestlə elan edilir («Qulaqlıq çıxarıldıqda avtomatik fasilə, açar bağlıdır»).\n- Stansiya siyahılarında TalkBack əməliyyatlar menyusu dəstəklənir: Oynat, Sevimlilərə əlavə et, Məlumat, Paylaş, İxrac, Sıranı dəyiş.\n- Mahnı dəyişiklikləri və taymer dərhal səsləndirilir."
+                    "Tətbiq görmə imkanı məhdud istifadəçilər üçün ən yüksək standartlara cavab verir:\n\n- Bütün düymələr və elementlər emojilər və lazımsız işarələr olmadan aydın səsləndirilir.\n- Ayarlardakı açarlar başlıqlarla birləşdirilmişdir: vəziyyət tək bir jestlə elan edilir («Qulaqlıq çıxarıldıqda avtomatik fasilə, açar bağlıdır»).\n- Stansiya siyahılarında TalkBack əməliyyatlar menyusu dəstəklənir: Oynat, Sevimlilərə əlavə et, Məlumat, Paylaş, İxrac, Sıranı dəyiş.\n- Mahnı dəyişiklikləri və taymer dərhal səsləndirilir.\n- Yüksək kontrastlı pleyer düymələri: Zəif görən istifadəçilərin rahat seçə bilməsi üçün açıq mövzuda pleyer düymələri tünd rəngdə (ağ yazı ilə), qaranlıq mövzuda isə açıq rəngdə (qara yazı ilə) göstərilir."
                 )
             )
             else -> listOf(
@@ -811,7 +811,7 @@ object LocalizationData {
                 HelpTopic(
                     11,
                     "11. TalkBack и специальные возможности",
-                    "Приложение создано с учётом всех требований цифровой доступности:\n\n- Отсутствуют лишние эмодзи и спецсимволы; все кнопки имеют осмысленные речевые метки.\n- Переключатели в Настройках объединены с заголовками: состояние озвучивается за один жест без пустых свайпов.\n- В списках станций поддерживаются стандартные действия TalkBack (локальное контекстное меню): Воспроизвести, Добавить в избранное, Информация о станции, Поделиться, Экспорт, Переместить.\n- Моментальная речевая озвучка смены треков в эфире, таймера сна и статусов сети."
+                    "Приложение создано с учётом всех требований цифровой доступности:\n\n- Отсутствуют лишние эмодзи и спецсимволы; все кнопки имеют осмысленные речевые метки.\n- Переключатели в Настройках объединены с заголовками: состояние озвучивается за один жест без пустых свайпов.\n- В списках станций поддерживаются стандартные действия TalkBack (локальное контекстное меню): Воспроизвести, Добавить в избранное, Информация о станции, Поделиться, Экспорт, Переместить.\n- Моментальная речевая озвучка смены треков в эфире, таймера сна и статусов сети.\n- Высококонтрастные кнопки плеера: для пользователей со слабым зрением в светлой теме кнопки управления отображаются тёмными с белым текстом, а в тёмной теме — светлыми с чёрным текстом."
                 )
             )
         }
