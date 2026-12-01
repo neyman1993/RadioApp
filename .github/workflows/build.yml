@@ -45,12 +45,28 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.7
-        name: "Radio Player v2.7"
+        tag_name: v2.8
+        name: "Radio Player v2.8"
         body: |
-          ### Что нового в версии 2.7:
-          - Пункт «О программе» оставлен только в верхнем меню действий (убрано дублирование с главного экрана и из настроек)
-          - Обновлена информация о версии в «О программе» (версия 2.7, сборка 18)
+          [lang:ru]
+          ### Что нового в версии 2.8:
+          - Список изменений («Что нового») в окне обновления теперь автоматически отображается на текущем языке интерфейса приложения (Русский, Türkçe, English, Azərbaycan dili)
+          - Убрано лишнее дублирование символа решётки для комфортного чтения через TalkBack
+
+          [lang:tr]
+          ### Sürüm 2.8 yenilikleri:
+          - Güncelleme penceresindeki «Yenilikler» listesi artık otomatik olarak uygulamanın seçili dilinde görüntülenir (Русский, Türkçe, English, Azərbaycan dili)
+          - TalkBack ile daha rahat okunması için gereksiz biçimlendirme işaretleri temizlendi
+
+          [lang:en]
+          ### What's new in v2.8:
+          - The "What's new" changelog in the update dialog now automatically matches the current app language (Русский, Türkçe, English, Azərbaycan dili)
+          - Cleaned up markdown symbols for smoother TalkBack reading
+
+          [lang:az]
+          ### 2.8 versiyasındakı yeniliklər:
+          - Yeniləmə pəncərəsindəki «Yeniliklər» siyahısı artıq avtomatik olaraq tətbiqin seçilmiş dilində göstərilir (Русский, Türkçe, English, Azərbaycan dili)
+          - TalkBack ilə daha rahat oxunması üçün artıq işarələr təmizləndi
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -45,6 +45,40 @@ object UpdateManager {
         return false
     }
 
+    fun extractLocalizedNotes(rawBody: String, lang: String): String {
+        val trimmed = rawBody.trim()
+        if (trimmed.isEmpty()) return ""
+
+        val markers = listOf("[lang:$lang]", "[lang:en]", "[lang:ru]")
+        for (marker in markers) {
+            val startIdx = trimmed.indexOf(marker, ignoreCase = true)
+            if (startIdx >= 0) {
+                val contentStart = startIdx + marker.length
+                val nextMarkerIdx = trimmed.indexOf("[lang:", contentStart, ignoreCase = true)
+                val section = if (nextMarkerIdx >= 0) {
+                    trimmed.substring(contentStart, nextMarkerIdx)
+                } else {
+                    trimmed.substring(contentStart)
+                }
+                return cleanMarkdownForDisplay(section)
+            }
+        }
+        return cleanMarkdownForDisplay(trimmed)
+    }
+
+    private fun cleanMarkdownForDisplay(text: String): String {
+        return text.lines()
+            .joinToString("\n") { line ->
+                line.trimStart().let { l ->
+                    if (l.startsWith("### ")) l.removePrefix("### ")
+                    else if (l.startsWith("## ")) l.removePrefix("## ")
+                    else if (l.startsWith("# ")) l.removePrefix("# ")
+                    else line
+                }
+            }
+            .trim()
+    }
+
     fun checkForUpdate(context: Context, onResult: (UpdateInfo?, String?) -> Unit) {
         thread {
             var conn: HttpURLConnection? = null

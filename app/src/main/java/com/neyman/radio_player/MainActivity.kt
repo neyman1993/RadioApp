@@ -1865,7 +1865,8 @@ class MainActivity : AppCompatActivity() {
             "az" -> "Yeni versiya mövcuddur: ${info.version} (cari: $curVer)"
             else -> "Доступна новая версия: ${info.version} (текущая: $curVer)"
         }
-        val notes = if (info.releaseNotes.isNotEmpty()) "\n\n${info.releaseNotes}" else ""
+        val localizedNotes = UpdateManager.extractLocalizedNotes(info.releaseNotes, currentLang)
+        val notes = if (localizedNotes.isNotEmpty()) "\n\n$localizedNotes" else ""
 
         AlertDialog.Builder(this)
             .setTitle(getStr("Доступно обновление", "Güncelleme Mevcut", "Update Available", "Yeniləmə mövcuddur"))
