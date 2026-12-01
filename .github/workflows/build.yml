@@ -45,28 +45,28 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.8
-        name: "Radio Player v2.8"
+        tag_name: v2.9
+        name: "Radio Player v2.9"
         body: |
           [lang:ru]
-          ### Что нового в версии 2.8:
-          - Список изменений («Что нового») в окне обновления теперь автоматически отображается на текущем языке интерфейса приложения (Русский, Türkçe, English, Azərbaycan dili)
-          - Убрано лишнее дублирование символа решётки для комфортного чтения через TalkBack
+          ### Что нового в версии 2.9:
+          - Убрана кнопка «Справка» с главного экрана (теперь она доступна через верхнее меню и в Настройках)
+          - Полное исправление чтения всей справки с TalkBack: окно просмотра переведено на нативный список `ListView`, благодаря чему все разделы и абзацы гарантированно прокручиваются свайпами до самого конца
 
           [lang:tr]
-          ### Sürüm 2.8 yenilikleri:
-          - Güncelleme penceresindeki «Yenilikler» listesi artık otomatik olarak uygulamanın seçili dilinde görüntülenir (Русский, Türkçe, English, Azərbaycan dili)
-          - TalkBack ile daha rahat okunması için gereksiz biçimlendirme işaretleri temizlendi
+          ### Sürüm 2.9 yenilikleri:
+          - «Kılavuz» düğmesi ana ekrandan kaldırıldı (artık üst menüden ve Ayarlar içinden erişilebilir)
+          - TalkBack ile tam kılavuz okuma sorunu tamamen düzeltildi: metin görünümü yerel liste yapısına geçirildi, böylece tüm bölümler sonuna kadar sorunsuz kaydırılabilir
 
           [lang:en]
-          ### What's new in v2.8:
-          - The "What's new" changelog in the update dialog now automatically matches the current app language (Русский, Türkçe, English, Azərbaycan dili)
-          - Cleaned up markdown symbols for smoother TalkBack reading
+          ### What's new in v2.9:
+          - Removed the "Help" button from the main screen (it remains accessible via the top menu and Settings)
+          - Fixed reading the complete User Guide with TalkBack: switched the reader view to a native ListView so all sections and paragraphs swipe and scroll reliably to the very end
 
           [lang:az]
-          ### 2.8 versiyasındakı yeniliklər:
-          - Yeniləmə pəncərəsindəki «Yeniliklər» siyahısı artıq avtomatik olaraq tətbiqin seçilmiş dilində göstərilir (Русский, Türkçe, English, Azərbaycan dili)
-          - TalkBack ilə daha rahat oxunması üçün artıq işarələr təmizləndi
+          ### 2.9 versiyasındakı yeniliklər:
+          - «Kömək» düyməsi əsas ekrandan silindi (artıq yuxarı menyudan və Ayarlardan açılır)
+          - TalkBack ilə tam bələdçinin oxunması tam düzəldildi: bütün bölmələr və abzaslar sona qədər rahatlıqla sürüşdürülüb oxunur
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

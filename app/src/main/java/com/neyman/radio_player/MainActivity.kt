@@ -476,13 +476,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { showTrackHistoryDialog() }
         }
 
-        val btnHelpTab = Button(this).apply {
-            text = getStr("Справка", "Kılavuz", "Help", "Kömək")
-            isAllCaps = false
-            layoutParams = btnParams
-            setOnClickListener { showHelpDialog() }
-        }
-        
         navLayout.addView(btnSearchTab)
         navLayout.addView(btnCountriesTab)
         navLayout.addView(btnGenresTab)
@@ -491,7 +484,6 @@ class MainActivity : AppCompatActivity() {
         navLayout.addView(btnCustomTab)
         navLayout.addView(btnRecentTab)
         navLayout.addView(btnTrackHistoryTab)
-        navLayout.addView(btnHelpTab)
 
         listView = ListView(this)
         listAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, ArrayList()) {
@@ -2016,49 +2008,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHelpTopicDialog(title: String, sections: List<Pair<String?, String>>) {
-        val scroll = ScrollView(this).apply {
-            setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
-            isFocusable = false
-        }
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val textColor = if (isNightModeActive()) Color.WHITE else Color.BLACK
-
+        val items = ArrayList<Pair<String, Boolean>>() // text, isHeading
         for ((heading, body) in sections) {
             if (!heading.isNullOrEmpty()) {
-                val headingTv = TextView(this).apply {
-                    text = heading
-                    textSize = 18f
-                    setTypeface(null, Typeface.BOLD)
-                    setTextColor(textColor)
-                    setPadding(0, dpToPx(12), 0, dpToPx(6))
-                    isFocusable = true
-                }
-                ViewCompat.setAccessibilityHeading(headingTv, true)
-                container.addView(headingTv)
+                items.add(Pair(heading, true))
             }
-
-            val paragraphs = body.split("\n\n")
-            for (para in paragraphs) {
+            for (para in body.split("\n\n")) {
                 val clean = para.trim()
-                if (clean.isEmpty()) continue
-                val paraTv = TextView(this).apply {
-                    text = clean
-                    textSize = 16f
-                    setLineSpacing(0f, 1.25f)
-                    setTextColor(textColor)
-                    setPadding(0, dpToPx(4), 0, dpToPx(8))
-                    isFocusable = true
+                if (clean.isNotEmpty()) {
+                    items.add(Pair(clean, false))
                 }
-                container.addView(paraTv)
             }
         }
-        scroll.addView(container)
 
-        AlertDialog.Builder(this)
+        val textColor = if (isNightModeActive()) Color.WHITE else Color.BLACK
+        val adapter = object : ArrayAdapter<Pair<String, Boolean>>(this, android.R.layout.simple_list_item_1, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity)
+                val (itemText, isHeading) = items[position]
+                tv.text = itemText
+                tv.setTextColor(textColor)
+                if (isHeading) {
+                    tv.textSize = 18f
+                    tv.setTypeface(null, Typeface.BOLD)
+                    tv.setPadding(dpToPx(20), dpToPx(14), dpToPx(20), dpToPx(4))
+                    ViewCompat.setAccessibilityHeading(tv, true)
+                } else {
+                    tv.textSize = 16f
+                    tv.setTypeface(null, Typeface.NORMAL)
+                    tv.setLineSpacing(0f, 1.25f)
+                    tv.setPadding(dpToPx(20), dpToPx(4), dpToPx(20), dpToPx(8))
+                    ViewCompat.setAccessibilityHeading(tv, false)
+                }
+                return tv
+            }
+        }
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle(title)
-            .setView(scroll)
+            .setAdapter(adapter, null)
             .setPositiveButton(getStr("Назад", "Geri", "Back", "Geri")) { _, _ ->
                 showHelpDialog()
             }
@@ -2066,7 +2054,10 @@ class MainActivity : AppCompatActivity() {
             .setOnCancelListener {
                 showHelpDialog()
             }
-            .show()
+            .create()
+        dialog.listView?.divider = null
+        dialog.listView?.dividerHeight = 0
+        dialog.show()
     }
 
     private fun updateSongInfo(title: String) {
