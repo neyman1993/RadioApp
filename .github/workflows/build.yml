@@ -45,28 +45,32 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.9
-        name: "Radio Player v2.9"
+        tag_name: v2.10
+        name: "Radio Player v2.10"
         body: |
           [lang:ru]
-          ### Что нового в версии 2.9:
-          - Убрана кнопка «Справка» с главного экрана (теперь она доступна через верхнее меню и в Настройках)
-          - Полное исправление чтения всей справки с TalkBack: окно просмотра переведено на нативный список `ListView`, благодаря чему все разделы и абзацы гарантированно прокручиваются свайпами до самого конца
+          ### Что нового в версии 2.10:
+          - Полный аудит и исправление перевода всех динамических сообщений и уведомлений на все 4 языка (включая «Загружено X стран/станций/жанров», сообщения локальной базы, эквалайзер, таймер сна, сортировку избранного и ошибки сети)
+          - Список языков в Настройках отсортирован по алфавиту («Системный» остаётся первым)
+          - Обновлена информация о версии в «О программе» (версия 2.10, сборка 21)
 
           [lang:tr]
-          ### Sürüm 2.9 yenilikleri:
-          - «Kılavuz» düğmesi ana ekrandan kaldırıldı (artık üst menüden ve Ayarlar içinden erişilebilir)
-          - TalkBack ile tam kılavuz okuma sorunu tamamen düzeltildi: metin görünümü yerel liste yapısına geçirildi, böylece tüm bölümler sonuna kadar sorunsuz kaydırılabilir
+          ### Sürüm 2.10 yenilikleri:
+          - Tüm 4 dildeki eksik çeviriler ve dinamik mesajlar (ülke/istasyon/tür sayıları, yerel veritabanı durumları, ekolayzer bantları, uyku zamanlayıcısı vb.) tamamen düzeltildi
+          - Ayarlardaki dil listesi alfabetik sıraya göre düzenlendi («Sistem» en üstte kalır)
+          - Hakkında bölümündeki sürüm bilgisi güncellendi (2.10, Yapı 21)
 
           [lang:en]
-          ### What's new in v2.9:
-          - Removed the "Help" button from the main screen (it remains accessible via the top menu and Settings)
-          - Fixed reading the complete User Guide with TalkBack: switched the reader view to a native ListView so all sections and paragraphs swipe and scroll reliably to the very end
+          ### What's new in v2.10:
+          - Complete localization audit & fixes across all 4 languages for all dynamic announcements, status messages, equalizer bands, sleep timer, local database stats, and network errors
+          - Sorted languages alphabetically in Settings ("System" remains first)
+          - Updated version info in About (v2.10, Build 21)
 
           [lang:az]
-          ### 2.9 versiyasındakı yeniliklər:
-          - «Kömək» düyməsi əsas ekrandan silindi (artıq yuxarı menyudan və Ayarlardan açılır)
-          - TalkBack ilə tam bələdçinin oxunması tam düzəldildi: bütün bölmələr və abzaslar sona qədər rahatlıqla sürüşdürülüb oxunur
+          ### 2.10 versiyasındakı yeniliklər:
+          - Bütün 4 dildə qalan dinamik mətnlər və bildirişlər (ölkə, stansiya, janr sayları, yerli baza statusu, ekvalayzer, yuxu taymeri və xətalar) tam tərcümə olundu və düzəldildi
+          - Ayarlardakı dil siyahısı əlifba sırası ilə düzüldü («Sistem» birinci qalır)
+          - «Proqram haqqında» bölməsindəki versiya yeniləndi (2.10, Quruluş 21)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

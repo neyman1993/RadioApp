@@ -542,7 +542,12 @@ class PlaybackService : Service() {
         val delayMs = reconnectAttempts * 2000L
 
         updateSessionState(PlaybackStateCompat.STATE_BUFFERING)
-        val statusText = getStr("Переподключение ($reconnectAttempts/$maxReconnectAttempts)...", "Yeniden bağlanıyor ($reconnectAttempts/$maxReconnectAttempts)...")
+        val statusText = getStr(
+            "Переподключение ($reconnectAttempts/$maxReconnectAttempts)...",
+            "Yeniden bağlanıyor ($reconnectAttempts/$maxReconnectAttempts)...",
+            "Reconnecting ($reconnectAttempts/$maxReconnectAttempts)...",
+            "Yenidən qoşulur ($reconnectAttempts/$maxReconnectAttempts)..."
+        )
         showNotification(PlaybackStateCompat.STATE_BUFFERING, statusText, currentStationName)
 
         val reconnectIntent = Intent("com.neyman.radio.RECONNECTING").apply {
@@ -707,9 +712,14 @@ class PlaybackService : Service() {
         }
     }
 
-    private fun getStr(ru: String, tr: String): String {
+    private fun getStr(ru: String, tr: String, en: String = "", az: String = ""): String {
         updateLanguage()
-        return LocalizationData.get(ru, tr, currentLang)
+        return when (currentLang) {
+            "tr" -> LocalizationData.TR_OVERRIDE[ru] ?: LocalizationData.TR_OVERRIDE[tr] ?: tr
+            "en" -> if (en.isNotEmpty()) en else (LocalizationData.EN[ru] ?: LocalizationData.EN[tr] ?: ru)
+            "az" -> if (az.isNotEmpty()) az else (LocalizationData.AZ[ru] ?: LocalizationData.AZ[tr] ?: tr)
+            else -> ru
+        }
     }
 
     private fun sendLocalBroadcast(intent: Intent) {
@@ -985,7 +995,11 @@ class PlaybackService : Service() {
                     putExtra("name", stationNameToPlay)
                 }
                 sendLocalBroadcast(errIntent)
-                showNotification(PlaybackStateCompat.STATE_PAUSED, getStr("Ошибка: $errCode", "Hata: $errCode"), stationNameToPlay)
+                showNotification(
+                    PlaybackStateCompat.STATE_PAUSED,
+                    getStr("Ошибка: $errCode", "Hata: $errCode", "Error: $errCode", "Xəta: $errCode"),
+                    stationNameToPlay
+                )
                 return@Thread
             }
 

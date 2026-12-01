@@ -275,7 +275,25 @@ object LocalizationData {
         "О программе" to "About",
         "Справка" to "Help",
         "Справка по приложению" to "User guide",
-        "Читать всю справку целиком" to "Read complete user manual"
+        "Читать всю справку целиком" to "Read complete user manual",
+        "Наушники отключены. Воспроизведение на паузе." to "Headphones unplugged. Playback paused.",
+        "Статус: База не установлена (скачайте или укажите файл)" to "Status: Database not installed (download or select a file)",
+        "Файл базы radio_database.json не найден. Вы можете скачать его прямо сейчас или выбрать готовый файл с компьютера." to "Database file radio_database.json not found. You can download it now or select an existing file from your device.",
+        "Начать запись потока" to "Record stream",
+        "Чтение и проверка файла radio_database.json..." to "Reading and verifying radio_database.json...",
+        "Название станции" to "Station Name",
+        "Название" to "Name",
+        "Ошибка сети: не удалось переподключиться" to "Network error: failed to reconnect",
+        "Остановлено" to "Stopped",
+        "Ошибка в структуре файла radio_database.json: " to "Invalid radio_database.json file structure: ",
+        "В выбранном файле не найдено радиостанций" to "No radio stations found in selected file",
+        "Подключение к серверам Radio Browser..." to "Connecting to Radio Browser servers...",
+        "Загрузка отменена пользователем" to "Download cancelled by user",
+        "Не удалось загрузить данные: " to "Failed to download data: ",
+        "Сервер вернул пустой список станций" to "Server returned an empty station list",
+        "Обработка и сохранение локальной базы..." to "Processing and saving local database...",
+        "Количество хранимых треков" to "Stored tracks limit",
+        "Количество хранимых станций" to "Stored stations limit"
     )
 
     val AZ = mapOf(
@@ -516,32 +534,50 @@ object LocalizationData {
         "О программе" to "Proqram haqqında",
         "Справка" to "Kömək",
         "Справка по приложению" to "İstifadəçi bələdçisi",
-        "Читать всю справку целиком" to "Tam bələdçini oxu"
+        "Читать всю справку целиком" to "Tam bələdçini oxu",
+        "Наушники отключены. Воспроизведение на паузе." to "Qulaqlıq çıxarıldı. Oynatma dayandırıldı.",
+        "Статус: База не установлена (скачайте или укажите файл)" to "Status: Baza quraşdırılmayıb (endirin və ya fayl seçin)",
+        "Файл базы radio_database.json не найден. Вы можете скачать его прямо сейчас или выбрать готовый файл с компьютера." to "radio_database.json baza faylı tapılmadı. İndi endirə və ya cihazdan hazır faylı seçə bilərsiniz.",
+        "Начать запись потока" to "Efiri yazmağa başla",
+        "Чтение и проверка файла radio_database.json..." to "radio_database.json faylı oxunur və yoxlanılır...",
+        "Название станции" to "Stansiya adı",
+        "Название" to "Adı",
+        "Ошибка сети: не удалось переподключиться" to "Şəbəkə xətası: yenidən qoşulmaq mümkün olmadı",
+        "Остановлено" to "Dayandırıldı",
+        "Ошибка в структуре файла radio_database.json: " to "radio_database.json faylının quruluşu səhvdir: ",
+        "В выбранном файле не найдено радиостанций" to "Seçilmiş faylda radio stansiya tapılmadı",
+        "Подключение к серверам Radio Browser..." to "Radio Browser serverlərinə qoşulur...",
+        "Загрузка отменена пользователем" to "Endirmə istifadəçi tərəfindən ləğv edildi",
+        "Не удалось загрузить данные: " to "Məlumat endirilə bilmədi: ",
+        "Сервер вернул пустой список станций" to "Server boş stansiya siyahısı qaytardı",
+        "Обработка и сохранение локальной базы..." to "Yerli baza emal olunur və saxlanılır...",
+        "Количество хранимых треков" to "Saxlanılan mahnı sayı",
+        "Количество хранимых станций" to "Saxlanılan stansiya sayı"
     )
 
     fun getAboutData(lang: String): AboutData {
         return when (lang) {
             "tr" -> AboutData(
                 appName = "Radio Player",
-                version = "2.9 (Yapı 20)",
+                version = "2.10 (Yapı 21)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — dünyanın dört bir yanından binlerce çevrimiçi radyo istasyonunu dinlemek için hızlı, hafif ve tamamen erişilebilir bir uygulamadır. Yüksek kaliteli BASS ses motoru, 5 bantlı ekolayzer, yayın kaydı, uyku zamanlayıcısı, yerel çevrimdışı radyo veritabanı desteği ve görme engelli kullanıcılar (TalkBack) için tam optimizasyon içerir."
             )
             "en" -> AboutData(
                 appName = "Radio Player",
-                version = "2.9 (Build 20)",
+                version = "2.10 (Build 21)",
                 developer = "Neyman Agayev",
                 description = "Radio Player is a fast, lightweight, and fully accessible application for listening to thousands of online radio stations worldwide. It features high-fidelity BASS audio playback, a 5-band equalizer, audio recording, a sleep timer, an offline radio database, and full optimization for visually impaired users (TalkBack)."
             )
             "az" -> AboutData(
                 appName = "Radio Player",
-                version = "2.9 (Quruluş 20)",
+                version = "2.10 (Quruluş 21)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — BASS səs mühərriki, 5 zolaqlı ekvalayzer, efirin yazılması, yuxu taymeri, oflayn radio verilənlər bazası və görmə imkanı məhdud istifadəçilər (TalkBack) üçün tam optimizasiya ilə dünyanın hər yerindən minlərlə onlayn radio stansiyasını dinləmək üçün sürətli, yüngül və tam əlçatan tətbiqdir."
             )
             else -> AboutData(
                 appName = "Radio Player",
-                version = "2.9 (сборка 20)",
+                version = "2.10 (сборка 21)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — быстрое, лёгкое и полностью доступное приложение для прослушивания тысяч онлайн-радиостанций со всего мира. Включает высококачественный BASS аудиодвижок, 5-полосный эквалайзер, запись эфира, таймер сна, автономную базу радиостанций и глубокую оптимизацию для людей с нарушением зрения (TalkBack)."
             )

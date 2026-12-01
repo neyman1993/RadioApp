@@ -215,7 +215,7 @@ class MainActivity : AppCompatActivity() {
                     val max = intent.getIntExtra("max", 5)
                     val stName = if (currentPlayingStationName.isNotEmpty()) currentPlayingStationName
                                  else if (currentStationIndex != -1 && currentPlaylist.isNotEmpty()) currentPlaylist[currentStationIndex].name else ""
-                    val msg = getStr("Переподключение ($attempt/$max): ", "Yeniden bağlanıyor ($attempt/$max): ") + stName
+                    val msg = getStr("Переподключение ($attempt/$max): ", "Yeniden bağlanıyor ($attempt/$max): ", "Reconnecting ($attempt/$max): ", "Yenidən qoşulur ($attempt/$max): ") + stName
                     stationNameText.text = msg
                     btnPlayPause.text = getStr("Воспроизвести", "Oynat")
                     stationNameText.announceForAccessibility(msg)
@@ -305,7 +305,7 @@ class MainActivity : AppCompatActivity() {
                             favorites.addAll(newFavs)
                             settings.saveFavorites(favorites)
                             if (currentMode == "FAVORITES") updateList(favorites.map { it.name })
-                            Toast.makeText(this@MainActivity, getStr("Восстановлено ${newFavs.size} станций!", "${newFavs.size} istasyon geri yüklendi!"), Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@MainActivity, getStr("Восстановлено ${newFavs.size} станций!", "${newFavs.size} istasyon geri yüklendi!", "Restored ${newFavs.size} stations!", "${newFavs.size} stansiya bərpa edildi!"), Toast.LENGTH_LONG).show()
                         }
                     } else {
                         runOnUiThread { Toast.makeText(this@MainActivity, getStr("Станции не найдены", "İstasyonlar bulunamadı"), Toast.LENGTH_SHORT).show() }
@@ -359,7 +359,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 settings.saveFavorites(favorites)
                                 if (currentMode == "FAVORITES") updateList(favorites.map { it.name })
-                                Toast.makeText(this@MainActivity, getStr("Добавлено $added станций из M3U в избранное!", "$added istasyon M3U'dan favorilere eklendi!"), Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@MainActivity, getStr("Добавлено $added станций из M3U в избранное!", "$added istasyon M3U'dan favorilere eklendi!", "Added $added stations from M3U to favorites!", "M3U-dan sevimlilərə $added stansiya əlavə edildi!"), Toast.LENGTH_LONG).show()
                             } else {
                                 for (st in imported) {
                                     if (customStations.none { it.url == st.url }) {
@@ -373,7 +373,7 @@ class MainActivity : AppCompatActivity() {
                                 if (currentMode == "CUSTOM_STATIONS") {
                                     filterCustomStations(countrySearchEdit.text.toString())
                                 }
-                                Toast.makeText(this@MainActivity, getStr("Добавлено $added пользовательских станций из M3U!", "$added kullanıcı istasyonu M3U'dan eklendi!"), Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@MainActivity, getStr("Добавлено $added пользовательских станций из M3U!", "$added kullanıcı istasyonu M3U'dan eklendi!", "Added $added custom stations from M3U!", "M3U-dan $added istifadəçi stansiyası əlavə edildi!"), Toast.LENGTH_LONG).show()
                             }
                         }
                     } else {
@@ -697,11 +697,11 @@ class MainActivity : AppCompatActivity() {
         btnSearchTab.setOnClickListener { showSearchDialog() }
         btnCountriesTab.setOnClickListener { 
             currentMode = "COUNTRIES"; updateUIForMode()
-            if (countries.isEmpty()) loadCountries() else { countrySearchEdit.setText(""); updateList(allCountries); countries.clear(); countries.addAll(allCountries); listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi")) }
+            if (countries.isEmpty()) loadCountries() else { countrySearchEdit.setText(""); updateList(allCountries); countries.clear(); countries.addAll(allCountries); listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi")) }
         }
         btnGenresTab.setOnClickListener {
             currentMode = "GENRES"; updateUIForMode()
-            if (genres.isEmpty()) loadGenres() else { updateList(genres); listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi")) }
+            if (genres.isEmpty()) loadGenres() else { updateList(genres); listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi", "Loaded ${genres.size} genres", "${genres.size} janr yükləndi")) }
         }
         btnTopTab.setOnClickListener {
             currentMode = "TOP_STATIONS"; updateUIForMode()
@@ -716,7 +716,7 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         updateList(stations.map { it.name })
                         val stCount = stations.size
-                        listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi"))
+                        listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
                     }
                 }
                 return@setOnClickListener
@@ -725,7 +725,7 @@ class MainActivity : AppCompatActivity() {
         }
         btnFavTab.setOnClickListener { 
             currentMode = "FAVORITES"; updateUIForMode()
-            updateList(favorites.map { it.name }); listView.announceForAccessibility(getStr("В избранном ${favorites.size} станций", "Favorilerde ${favorites.size} istasyon var"))
+            updateList(favorites.map { it.name }); listView.announceForAccessibility(getStr("В избранном ${favorites.size} станций", "Favorilerde ${favorites.size} istasyon var", "${favorites.size} stations in favorites", "Sevimlilərdə ${favorites.size} stansiya var"))
         }
         btnCustomTab.setOnClickListener { 
             currentMode = "CUSTOM_STATIONS"; updateUIForMode()
@@ -734,14 +734,14 @@ class MainActivity : AppCompatActivity() {
             customStations.addAll(allLoadedCustomStations)
             updateList(customStations.map { it.name })
             val cSize = customStations.size
-            listView.announceForAccessibility(getStr("Пользовательских станций: $cSize", "Kullanıcı istasyonları: $cSize"))
+            listView.announceForAccessibility(getStr("Пользовательских станций: $cSize", "Kullanıcı istasyonları: $cSize", "Custom stations: $cSize", "İstifadəçi stansiyaları: $cSize"))
         }
         btnRecentTab.setOnClickListener {
             currentMode = "RECENT_STATIONS"; updateUIForMode()
             recentStations = settings.loadStationHistory()
             updateList(recentStations.map { it.name })
             val rSize = recentStations.size
-            listView.announceForAccessibility(if (rSize == 0) getStr("История станций пуста", "İstasyon geçmişi boş") else getStr("Недавних станций: $rSize", "Son çalınan istasyon: $rSize"))
+            listView.announceForAccessibility(if (rSize == 0) getStr("История станций пуста", "İstasyon geçmişi boş") else getStr("Недавних станций: $rSize", "Son çalınan istasyon: $rSize", "Recent stations: $rSize", "Son stansiyalar: $rSize"))
         }
 
         listView.setOnItemClickListener { _, _, position, _ ->
@@ -1087,6 +1087,8 @@ class MainActivity : AppCompatActivity() {
     private fun showEqManualDialog(onBandsChanged: () -> Unit) {
         val bandNamesRu = arrayOf("60 Гц (Глубокий бас)", "230 Гц (Бас)", "910 Гц (Средние)", "3.6 кГц (Высокие средние)", "14 кГц (Высокие)")
         val bandNamesTr = arrayOf("60 Hz (Derin Bas)", "230 Hz (Bas)", "910 Hz (Orta)", "3.6 kHz (Üst Orta)", "14 kHz (Tiz)")
+        val bandNamesEn = arrayOf("60 Hz (Deep Bass)", "230 Hz (Bass)", "910 Hz (Midrange)", "3.6 kHz (Upper Mid)", "14 kHz (Treble)")
+        val bandNamesAz = arrayOf("60 Hz (Dərin bas)", "230 Hz (Bas)", "910 Hz (Orta tezliklər)", "3.6 kHz (Yuxarı orta)", "14 kHz (Yüksək tezliklər)")
         
         val dialogLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1100,7 +1102,7 @@ class MainActivity : AppCompatActivity() {
         
         for (i in 0 until 5) {
             val bandLabel = TextView(this).apply {
-                text = getStr(bandNamesRu[i], bandNamesTr[i])
+                text = getStr(bandNamesRu[i], bandNamesTr[i], bandNamesEn[i], bandNamesAz[i])
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
                 setPadding(0, dpToPx(8), 0, dpToPx(2))
@@ -1116,7 +1118,7 @@ class MainActivity : AppCompatActivity() {
             val seekBar = SeekBar(this).apply {
                 max = 24
                 progress = (bands[i] + 12f).toInt().coerceIn(0, 24)
-                contentDescription = getStr(bandNamesRu[i], bandNamesTr[i])
+                contentDescription = getStr(bandNamesRu[i], bandNamesTr[i], bandNamesEn[i], bandNamesAz[i])
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                         if (fromUser) {
@@ -1163,12 +1165,12 @@ class MainActivity : AppCompatActivity() {
 
         val langDisplayNames = arrayOf(
             getStr("Системный", "Sistem", "System", "Sistem"),
-            "Русский",
-            "Türkçe",
+            "Azərbaycan dili",
             "English",
-            "Azərbaycan dili"
+            "Türkçe",
+            "Русский"
         )
-        val langValues = arrayOf("system", "ru", "tr", "en", "az")
+        val langValues = arrayOf("system", "az", "en", "tr", "ru")
         addSettingItem(layout, getStr("Язык приложения", "Uygulama Dili", "App Language", "Tətbiq dili"), langDisplayNames, langValues, { settings.getLanguage() }) { newLang ->
             settings.saveLanguage(newLang)
             val tag = if (newLang == "system") "" else newLang
@@ -1349,7 +1351,9 @@ class MainActivity : AppCompatActivity() {
                     val cCount = stats.countriesCount
                     tvDbStatus.text = getStr(
                         "Статус: База загружена ($stCount станций, $cCount стран)",
-                        "Durum: Veritabanı yüklendi ($stCount istasyon, $cCount ülke)"
+                        "Durum: Veritabanı yüklendi ($stCount istasyon, $cCount ülke)",
+                        "Status: Database loaded ($stCount stations, $cCount countries)",
+                        "Status: Baza yükləndi ($stCount stansiya, $cCount ölkə)"
                     )
                 } else {
                     tvDbStatus.text = getStr(
@@ -1650,7 +1654,7 @@ class MainActivity : AppCompatActivity() {
             toggleRecording()
         })
         val timerTitle = if (PlaybackService.isSleepTimerActive) {
-            getStr("Отменить таймер сна (осталось ${PlaybackService.remainingSleepMinutes} мин)", "Kapanış zamanlayıcısını iptal et (${PlaybackService.remainingSleepMinutes} dk kaldı)")
+            getStr("Отменить таймер сна (осталось ${PlaybackService.remainingSleepMinutes} мин)", "Kapanış zamanlayıcısını iptal et (${PlaybackService.remainingSleepMinutes} dk kaldı)", "Cancel sleep timer (${PlaybackService.remainingSleepMinutes} min left)", "Yuxu taymerini ləğv et (${PlaybackService.remainingSleepMinutes} dəq qaldı)")
         } else {
             getStr("Таймер сна", "Kapanış Zamanlayıcısı")
         }
@@ -2141,7 +2145,7 @@ class MainActivity : AppCompatActivity() {
             putExtra("minutes", mins)
         }
         startService(intent)
-        Toast.makeText(this, getStr("Таймер сна установлен на $mins мин.", "Zamanlayıcı $mins dakikaya ayarlandı."), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getStr("Таймер сна установлен на $mins мин.", "Zamanlayıcı $mins dakikaya ayarlandı.", "Sleep timer set to $mins min.", "Yuxu taymeri $mins dəqiqəyə quruldu."), Toast.LENGTH_SHORT).show()
     }
 
     private fun cancelServiceSleepTimer() {
@@ -2265,7 +2269,9 @@ class MainActivity : AppCompatActivity() {
                     updateDbStatusUi?.invoke()
                     val msg = getStr(
                         "Локальная база успешно загружена: ${stats.stationsCount} станций, ${stats.countriesCount} стран!",
-                        "Yerel veritabanı başarıyla yüklendi: ${stats.stationsCount} istasyon, ${stats.countriesCount} ülke!"
+                        "Yerel veritabanı başarıyla yüklendi: ${stats.stationsCount} istasyon, ${stats.countriesCount} ülke!",
+                        "Local database loaded: ${stats.stationsCount} stations, ${stats.countriesCount} countries!",
+                        "Yerli baza uğurla yükləndi: ${stats.stationsCount} stansiya, ${stats.countriesCount} ölkə!"
                     )
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                     listView.announceForAccessibility(msg)
@@ -2331,11 +2337,13 @@ class MainActivity : AppCompatActivity() {
                         updateDbStatusUi?.invoke()
                         val msg = getStr(
                             "Локальная база успешно скачана: ${stats.stationsCount} станций, ${stats.countriesCount} стран!",
-                            "Yerel veritabanı başarıyla indirildi: ${stats.stationsCount} istasyon, ${stats.countriesCount} ülke!"
+                            "Yerel veritabanı başarıyla indirildi: ${stats.stationsCount} istasyon, ${stats.countriesCount} ülke!",
+                            "Local database downloaded: ${stats.stationsCount} stations, ${stats.countriesCount} countries!",
+                            "Yerli baza uğurla endirildi: ${stats.stationsCount} stansiya, ${stats.countriesCount} ölkə!"
                         )
                         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                         listView.announceForAccessibility(msg)
-                    } else if (!errorMsg.isNullOrEmpty() && !errorMsg.contains("отменена", ignoreCase = true) && !errorMsg.contains("iptal", ignoreCase = true)) {
+                    } else if (!errorMsg.isNullOrEmpty() && !errorMsg.contains("отменена", ignoreCase = true) && !errorMsg.contains("iptal", ignoreCase = true) && !errorMsg.contains("cancel", ignoreCase = true) && !errorMsg.contains("ləğv", ignoreCase = true)) {
                         AlertDialog.Builder(this)
                             .setTitle(getStr("Ошибка загрузки", "İndirme Hatası"))
                             .setMessage(errorMsg)
@@ -2610,7 +2618,7 @@ class MainActivity : AppCompatActivity() {
     private fun removeCustomStation(station: Station) {
         AlertDialog.Builder(this)
             .setTitle(getStr("Удаление станции", "İstasyonu Sil"))
-            .setMessage(getStr("Удалить станцию \"${station.name}\" из списка пользовательских?", "\"${station.name}\" kullanıcı istasyonları listesinden silinsin mi?"))
+            .setMessage(getStr("Удалить станцию \"${station.name}\" из списка пользовательских?", "\"${station.name}\" kullanıcı istasyonları listesinden silinsin mi?", "Remove station \"${station.name}\" from custom list?", "\"${station.name}\" stansiyası istifadəçi siyahısından silinsin?"))
             .setPositiveButton(getStr("Удалить", "Sil")) { _, _ ->
                 customStations.removeAll { it.url == station.url }
                 allLoadedCustomStations.removeAll { it.url == station.url }
@@ -2782,7 +2790,7 @@ private fun showSearchDialog() {
                 runOnUiThread {
                     updateList(stations.map { it.name })
                     val stCount = stations.size
-                    listView.announceForAccessibility(getStr("Найдено $stCount станций в локальной базе", "Yerel veritabanında $stCount istasyon bulundu"))
+                    listView.announceForAccessibility(getStr("Найдено $stCount станций в локальной базе", "Yerel veritabanında $stCount istasyon bulundu", "Found $stCount stations in local database", "Yerli bazada $stCount stansiya tapıldı"))
                 }
             }
             return
@@ -2815,7 +2823,7 @@ private fun showSearchDialog() {
                         countrySearchEdit.setText("")
                     }
                     updateList(stations.map { it.name }) 
-                    val stCount = stations.size; listView.announceForAccessibility(getStr("Загружено $stCount станций", "$stCount istasyon yüklendi"))
+                    val stCount = stations.size; listView.announceForAccessibility(getStr("Загружено $stCount станций", "$stCount istasyon yüklendi", "Loaded $stCount stations", "$stCount stansiya yükləndi"))
                 }
             } catch (e: Exception) {}
         }
@@ -2833,7 +2841,7 @@ private fun showSearchDialog() {
                 runOnUiThread {
                     countrySearchEdit.setText("")
                     updateList(countries)
-                    listView.announceForAccessibility(getStr("Загружено ${countries.size} стран из локальной базы", "Yerel veritabanından ${countries.size} ülke yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено ${countries.size} стран из локальной базы", "Yerel veritabanından ${countries.size} ülke yüklendi", "Loaded ${countries.size} countries from local database", "Yerli bazadan ${countries.size} ölkə yükləndi"))
                 }
             }
             return
@@ -2847,7 +2855,7 @@ private fun showSearchDialog() {
                 runOnUiThread { 
                     countrySearchEdit.setText("")
                     updateList(countries) 
-                    listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi"))
                 }
             } catch (e: Exception) {}
         }
@@ -2862,7 +2870,7 @@ private fun showSearchDialog() {
                     genres.clear()
                     genres.addAll(list)
                     updateList(genres)
-                    listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров из локальной базы", "Yerel veritabanından ${genres.size} tür yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров из локальной базы", "Yerel veritabanından ${genres.size} tür yüklendi", "Loaded ${genres.size} genres from local database", "Yerli bazadan ${genres.size} janr yükləndi"))
                 }
             }
             return
@@ -2897,7 +2905,7 @@ private fun showSearchDialog() {
                     genres.clear()
                     genres.addAll(updatedGenres)
                     updateList(genres) 
-                    listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi", "Loaded ${genres.size} genres", "${genres.size} janr yükləndi"))
                 }
             } catch (e: Exception) {}
         }
@@ -2961,7 +2969,7 @@ private fun showSearchDialog() {
                     countrySearchEdit.setText("")
                     updateList(stations.map { it.name })
                     val stCount = stations.size
-                    listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
                 }
             }
             return
@@ -2984,7 +2992,7 @@ private fun showSearchDialog() {
                 runOnUiThread {
                     updateList(stations.map { it.name })
                     val stCount = stations.size
-                    listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi"))
+                    listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
                 }
             }
             return
@@ -3023,7 +3031,9 @@ private fun showSearchDialog() {
         }
         val msg = getStr(
             "${station.name}: перемещена на позицию ${targetPos + 1} из ${favorites.size}",
-            "${station.name}: ${favorites.size} içinde ${targetPos + 1}. sıraya taşındı"
+            "${station.name}: ${favorites.size} içinde ${targetPos + 1}. sıraya taşındı",
+            "${station.name}: moved to position ${targetPos + 1} of ${favorites.size}",
+            "${station.name}: ${favorites.size} içində ${targetPos + 1}-ci sıraya daşındı"
         )
         listView.announceForAccessibility(msg)
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
@@ -3046,7 +3056,9 @@ private fun showSearchDialog() {
         val infoText = TextView(this).apply {
             text = getStr(
                 "${station.name}\nТекущая позиция: ${currentIndex + 1} из $total.\nВведите новую позицию (от 1 до $total):",
-                "${station.name}\nMevcut sıra: $total içinde ${currentIndex + 1}.\nYeni sırayı girin (1 ile $total arası):"
+                "${station.name}\nMevcut sıra: $total içinde ${currentIndex + 1}.\nYeni sırayı girin (1 ile $total arası):",
+                "${station.name}\nCurrent position: ${currentIndex + 1} of $total.\nEnter new position (1 to $total):",
+                "${station.name}\nCari mövqe: $total içində ${currentIndex + 1}.\nYeni mövqeni daxil edin (1 - $total):"
             )
             textSize = 15f
             setPadding(0, 0, 0, 16)
@@ -3054,7 +3066,7 @@ private fun showSearchDialog() {
 
         val posInput = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getStr("Позиция (1 - $total)", "Sıra (1 - $total)")
+            hint = getStr("Позиция (1 - $total)", "Sıra (1 - $total)", "Position (1 - $total)", "Mövqe (1 - $total)")
             setText((currentIndex + 1).toString())
             selectAll()
             setSingleLine(true)
@@ -3070,7 +3082,7 @@ private fun showSearchDialog() {
                 val inputStr = posInput.text.toString().trim()
                 val targetNum = inputStr.toIntOrNull()
                 if (targetNum == null || targetNum !in 1..total) {
-                    Toast.makeText(this@MainActivity, getStr("Введите число от 1 до $total", "1 ile $total arasında bir sayı girin"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getStr("Введите число от 1 до $total", "1 ile $total arasında bir sayı girin", "Enter a number from 1 to $total", "1 ilə $total arasında rəqəm daxil edin"), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val curIdx = favorites.indexOfFirst { it.url == station.url }
