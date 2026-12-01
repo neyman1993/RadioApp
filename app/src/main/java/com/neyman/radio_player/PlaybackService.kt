@@ -747,6 +747,7 @@ class PlaybackService : Service() {
                 val newName = intent.getStringExtra("name") ?: ""
                 if (newUrl.isEmpty()) return START_NOT_STICKY
 
+                AppLogger.log(this, "PlaybackService", "PLAY_STATION: $newName ($newUrl)")
                 val reqId = playRequestId.incrementAndGet()
 
                 reconnectHandler.removeCallbacksAndMessages(null)
@@ -977,6 +978,7 @@ class PlaybackService : Service() {
                 reconnectAttempts = 0
                 isPlaying = false
                 val errCode = BASS.BASS_ErrorGetCode()
+                AppLogger.log(this, "PlaybackService", "Stream failed: $stationNameToPlay ($urlToPlay), BASS error=$errCode")
                 val errIntent = Intent("com.neyman.radio.ERROR").apply {
                     putExtra("error_code", errCode)
                     putExtra("url", urlToPlay)

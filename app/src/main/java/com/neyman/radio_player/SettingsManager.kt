@@ -80,6 +80,10 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("auto_check_updates", true)
         set(value) = prefs.edit().putBoolean("auto_check_updates", value).apply()
 
+    var loggingEnabled: Boolean
+        get() = prefs.getBoolean("logging_enabled", false)
+        set(value) = prefs.edit().putBoolean("logging_enabled", value).apply()
+
     var eqEnabled: Boolean
         get() = prefs.getBoolean("eq_enabled", false)
         set(value) = prefs.edit().putBoolean("eq_enabled", value).apply()

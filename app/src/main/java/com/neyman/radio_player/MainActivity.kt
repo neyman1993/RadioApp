@@ -246,14 +246,16 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) {
             thread {
                 try {
-                    val process = Runtime.getRuntime().exec("logcat -d -t 1000")
-                    val reader = BufferedReader(InputStreamReader(process.inputStream))
-                    val logText = StringBuilder()
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) { logText.append(line).append("\n") }
-                    contentResolver.openOutputStream(uri)?.use { it.write(logText.toString().toByteArray()) }
-                    runOnUiThread { Toast.makeText(this@MainActivity, getStr("Лог сохранен!", "Günlük kaydedildi!"), Toast.LENGTH_LONG).show() }
-                } catch (e: Exception) {}
+                    val logContent = AppLogger.buildExportContent(this@MainActivity)
+                    contentResolver.openOutputStream(uri)?.use { it.write(logContent.toByteArray(Charsets.UTF_8)) }
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getStr("Лог сохранен!", "Günlük kaydedildi!", "Log saved!", "Jurnal saxlanıldı!"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } catch (_: Exception) {}
             }
         }
     }
@@ -1520,18 +1522,87 @@ class MainActivity : AppCompatActivity() {
         }
         layout.addView(btnBattery)
         
-        val btnLog = Button(this).apply {
+        lateinit var btnLogSave: Button
+        lateinit var btnLogClear: Button
+        var ignoreLoggingSwitchEvent = false
+        lateinit var loggingSwitch: Switch
+        loggingSwitch = addSwitchSetting(
+            layout,
+            getStr("Логирование отладки", "Hata ayıklama günlüğü", "Debug logging", "Xəta jurnalı"),
+            settings.loggingEnabled
+        ) { isCheckedVal ->
+            if (ignoreLoggingSwitchEvent) return@addSwitchSetting
+            if (isCheckedVal) {
+                val warnTitle = getStr("Логирование отладки", "Hata Ayıklama Günlüğü", "Debug Logging", "Xəta jurnalı")
+                val warnMsg = when (currentLang) {
+                    "tr" -> "Günlük kaydı yalnızca hata ayıklama ve sorun giderme içindir. Uygulama kişisel verilerinizi toplamaz ve göndermez. Günlük yalnızca cihazınızda yerel olarak saklanır."
+                    "en" -> "Logging is strictly for debugging and troubleshooting. The app does not collect or transmit your personal data. The log is stored locally on your device only."
+                    "az" -> "Jurnal qeydiyyatı yalnız xətaların aşkarlanması üçündür. Tətbiq şəxsi məlumatlarınızı toplamır və göndərmir. Jurnal yalnız cihazınızda yerli olaraq saxlanılır."
+                    else -> "Логирование предназначено только для отладки и диагностики ошибок. Приложение не собирает и не отправляет ваши личные данные. Журнал хранится только локально на устройстве."
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(warnTitle)
+                    .setMessage(warnMsg)
+                    .setCancelable(false)
+                    .setPositiveButton(getStr("Включить", "Etkinleştir", "Enable", "Aktivləşdir")) { _, _ ->
+                        settings.loggingEnabled = true
+                        btnLogSave.visibility = View.VISIBLE
+                        btnLogClear.visibility = View.VISIBLE
+                        AppLogger.log(this@MainActivity, "Settings", "Debug logging enabled")
+                    }
+                    .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et")) { _, _ ->
+                        ignoreLoggingSwitchEvent = true
+                        loggingSwitch.isChecked = false
+                        ignoreLoggingSwitchEvent = false
+                        settings.loggingEnabled = false
+                        btnLogSave.visibility = View.GONE
+                        btnLogClear.visibility = View.GONE
+                    }
+                    .show()
+            } else {
+                settings.loggingEnabled = false
+                btnLogSave.visibility = View.GONE
+                btnLogClear.visibility = View.GONE
+            }
+        }
+
+        btnLogSave = Button(this).apply {
             isAllCaps = false
-            text = getStr("Сохранить лог отладки в файл", "Hata ayıklama günlüğünü dosyaya kaydet")
+            text = getStr("Сохранить лог в файл", "Günlüğü dosyaya kaydet", "Save log to file", "Jurnalı fayla saxla")
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
             minHeight = dpToPx(56)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(0, dpToPx(4), 0, dpToPx(4))
             }
-            setOnClickListener { logExportLauncher.launch("RadioApp_Log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt") }
+            visibility = if (settings.loggingEnabled) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+                logExportLauncher.launch("RadioPlayer_Log_$timestamp.txt")
+            }
         }
-        layout.addView(btnLog)
+        layout.addView(btnLogSave)
+
+        btnLogClear = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Очистить лог", "Günlüğü temizle", "Clear log", "Jurnalı təmizlə")
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(4), 0, dpToPx(4))
+            }
+            visibility = if (settings.loggingEnabled) View.VISIBLE else View.GONE
+            setOnClickListener {
+                AppLogger.clear(this@MainActivity)
+                Toast.makeText(
+                    this@MainActivity,
+                    getStr("Лог очищен", "Günlük temizlendi", "Log cleared", "Jurnal təmizləndi"),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        layout.addView(btnLogClear)
 
         addSwitchSetting(
             layout,
@@ -1950,39 +2021,70 @@ class MainActivity : AppCompatActivity() {
             .setItems(titles.toTypedArray()) { _, which ->
                 if (which < topics.size) {
                     val topic = topics[which]
-                    showHelpTopicDialog(topic.title, topic.content)
+                    showHelpTopicDialog(topic.title, listOf(Pair(null, topic.content)))
                 } else {
-                    val fullText = buildString {
-                        for (t in topics) {
-                            append(t.title)
-                            append("\n\n")
-                            append(t.content)
-                            append("\n\n--------------------\n\n")
-                        }
-                    }
-                    showHelpTopicDialog(getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi"), fullText)
+                    val sections = topics.map { Pair(it.title, it.content) }
+                    showHelpTopicDialog(
+                        getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi"),
+                        sections
+                    )
                 }
             }
             .setNegativeButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
             .show()
     }
 
-    private fun showHelpTopicDialog(title: String, content: String) {
+    private fun showHelpTopicDialog(title: String, sections: List<Pair<String?, String>>) {
         val scroll = ScrollView(this).apply {
             setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+            isFocusable = false
         }
-        val tv = TextView(this).apply {
-            text = content
-            textSize = 16f
-            setLineSpacing(0f, 1.25f)
-            setTextColor(if (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) Color.WHITE else Color.BLACK)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        scroll.addView(tv)
+        val textColor = if (isNightModeActive()) Color.WHITE else Color.BLACK
+
+        for ((heading, body) in sections) {
+            if (!heading.isNullOrEmpty()) {
+                val headingTv = TextView(this).apply {
+                    text = heading
+                    textSize = 18f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(textColor)
+                    setPadding(0, dpToPx(12), 0, dpToPx(6))
+                    isFocusable = true
+                }
+                ViewCompat.setAccessibilityHeading(headingTv, true)
+                container.addView(headingTv)
+            }
+
+            val paragraphs = body.split("\n\n")
+            for (para in paragraphs) {
+                val clean = para.trim()
+                if (clean.isEmpty()) continue
+                val paraTv = TextView(this).apply {
+                    text = clean
+                    textSize = 16f
+                    setLineSpacing(0f, 1.25f)
+                    setTextColor(textColor)
+                    setPadding(0, dpToPx(4), 0, dpToPx(8))
+                    isFocusable = true
+                }
+                container.addView(paraTv)
+            }
+        }
+        scroll.addView(container)
 
         AlertDialog.Builder(this)
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton(getStr("Назад", "Geri", "Back", "Geri"), null)
+            .setPositiveButton(getStr("Назад", "Geri", "Back", "Geri")) { _, _ ->
+                showHelpDialog()
+            }
+            .setNegativeButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
+            .setOnCancelListener {
+                showHelpDialog()
+            }
             .show()
     }
 
