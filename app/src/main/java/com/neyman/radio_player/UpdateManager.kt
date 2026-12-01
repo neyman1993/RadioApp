@@ -1,0 +1,177 @@
+package com.neyman.radio_player
+
+import android.content.Context
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
+
+object UpdateManager {
+    private const val LATEST_RELEASE_API = "https://api.github.com/repos/neyman1993/RadioApp/releases/latest"
+
+    data class UpdateInfo(
+        val version: String,
+        val title: String,
+        val releaseNotes: String,
+        val apkUrl: String,
+        val apkSize: Long,
+        val htmlUrl: String
+    )
+
+    fun getCurrentVersionName(context: Context): String {
+        return try {
+            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            pInfo.versionName ?: "1.0"
+        } catch (e: Exception) {
+            "1.0"
+        }
+    }
+
+    fun isNewerVersion(remote: String, current: String): Boolean {
+        val rClean = remote.trim().removePrefix("v").removePrefix("V").split("-", " ")[0]
+        val cClean = current.trim().removePrefix("v").removePrefix("V").split("-", " ")[0]
+        val rParts = rClean.split(".").map { it.toIntOrNull() ?: 0 }
+        val cParts = cClean.split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(rParts.size, cParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i) { 0 }
+            val c = cParts.getOrElse(i) { 0 }
+            if (r > c) return true
+            if (r < c) return false
+        }
+        return false
+    }
+
+    fun checkForUpdate(context: Context, onResult: (UpdateInfo?, String?) -> Unit) {
+        thread {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    setRequestProperty("User-Agent", "RadioPlayer-Android")
+                    setRequestProperty("Accept", "application/vnd.github.v3+json")
+                }
+                val code = conn.responseCode
+                if (code != 200) {
+                    onResult(null, "HTTP $code")
+                    return@thread
+                }
+                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(body)
+                val tagName = json.optString("tag_name", "").trim()
+                val remoteVersion = tagName.removePrefix("v").removePrefix("V")
+                val currentVersion = getCurrentVersionName(context)
+
+                if (remoteVersion.isEmpty() || !isNewerVersion(remoteVersion, currentVersion)) {
+                    onResult(null, null)
+                    return@thread
+                }
+
+                val releaseTitle = json.optString("name", "Radio Player v$remoteVersion")
+                val releaseNotes = json.optString("body", "").trim()
+                val htmlUrl = json.optString("html_url", "https://github.com/neyman1993/RadioApp/releases/latest")
+                var apkUrl = ""
+                var apkSize = 0L
+
+                val assets = json.optJSONArray("assets")
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        val assetName = asset.optString("name", "")
+                        if (assetName.endsWith(".apk", ignoreCase = true)) {
+                            apkUrl = asset.optString("browser_download_url", "")
+                            apkSize = asset.optLong("size", 0L)
+                            break
+                        }
+                    }
+                }
+
+                if (apkUrl.isEmpty()) {
+                    onResult(null, "APK asset not found")
+                    return@thread
+                }
+
+                onResult(UpdateInfo(remoteVersion, releaseTitle, releaseNotes, apkUrl, apkSize, htmlUrl), null)
+            } catch (e: Exception) {
+                onResult(null, e.localizedMessage ?: e.toString())
+            } finally {
+                conn?.disconnect()
+            }
+        }
+    }
+
+    fun downloadApk(
+        context: Context,
+        apkUrl: String,
+        expectedSize: Long,
+        isCancelled: () -> Boolean,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
+        onFinished: (File?, String?) -> Unit
+    ) {
+        thread {
+            var conn: HttpURLConnection? = null
+            try {
+                val updateDir = File(context.cacheDir, "update")
+                if (!updateDir.exists()) updateDir.mkdirs()
+                val tmpFile = File(updateDir, "radio_player.apk.tmp")
+                val targetFile = File(updateDir, "radio_player.apk")
+                if (tmpFile.exists()) tmpFile.delete()
+
+                conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "RadioPlayer-Android")
+                }
+
+                val code = conn.responseCode
+                if (code != 200) {
+                    onFinished(null, "HTTP $code")
+                    return@thread
+                }
+
+                val totalBytes = conn.contentLengthLong.takeIf { it > 0 } ?: expectedSize
+                var downloaded = 0L
+                var lastNotifyTime = 0L
+
+                BufferedInputStream(conn.inputStream, 32 * 1024).use { input ->
+                    FileOutputStream(tmpFile).use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            if (isCancelled()) {
+                                tmpFile.delete()
+                                onFinished(null, null)
+                                return@thread
+                            }
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastNotifyTime >= 150) {
+                                lastNotifyTime = now
+                                onProgress(downloaded, totalBytes)
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                if (targetFile.exists()) targetFile.delete()
+                if (!tmpFile.renameTo(targetFile)) {
+                    tmpFile.copyTo(targetFile, overwrite = true)
+                    tmpFile.delete()
+                }
+                onProgress(downloaded, totalBytes)
+                onFinished(targetFile, null)
+            } catch (e: Exception) {
+                onFinished(null, e.localizedMessage ?: e.toString())
+            } finally {
+                conn?.disconnect()
+            }
+        }
+    }
+}

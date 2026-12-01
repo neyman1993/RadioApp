@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -388,6 +389,21 @@ class MainActivity : AppCompatActivity() {
     private fun isNightModeActive(): Boolean {
         val currentNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return currentNightMode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    companion object {
+        private var hasAutoCheckedUpdate = false
+    }
+
+    private var pendingApkToInstall: File? = null
+
+    private val installUnknownAppsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val apk = pendingApkToInstall
+        if (apk != null && apk.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                installApkFile(apk)
+            }
+        }
     }
 
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
@@ -790,6 +806,11 @@ class MainActivity : AppCompatActivity() {
                 currentStationIndex = 0
                 playStation(0, currentPlaylist)
             }
+        }
+
+        if (settings.autoCheckUpdates && !hasAutoCheckedUpdate) {
+            hasAutoCheckedUpdate = true
+            checkAppUpdates(manual = false)
         }
     }
 
@@ -1512,6 +1533,27 @@ class MainActivity : AppCompatActivity() {
         }
         layout.addView(btnLog)
 
+        addSwitchSetting(
+            layout,
+            getStr("Автоматически проверять обновления", "Güncellemeleri otomatik kontrol et", "Auto-check for updates", "Yeniləmələri avtomatik yoxla"),
+            settings.autoCheckUpdates
+        ) {
+            settings.autoCheckUpdates = it
+        }
+
+        val btnCheckUpdates = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Проверить обновления", "Güncellemeleri kontrol et", "Check for updates", "Yeniləmələri yoxla")
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(4), 0, dpToPx(4))
+            }
+            setOnClickListener { checkAppUpdates(manual = true) }
+        }
+        layout.addView(btnCheckUpdates)
+
         val btnHelp = Button(this).apply {
             isAllCaps = false
             text = getStr("Справка по приложению", "Kullanım Kılavuzu", "User Guide", "İstifadəçi bələdçisi")
@@ -1713,8 +1755,189 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(getStr("О программе", "Hakkında", "About", "Proqram haqqında"))
             .setMessage(msg)
+            .setNeutralButton(getStr("Проверить обновления", "Güncellemeleri kontrol et", "Check for updates", "Yeniləmələri yoxla")) { _, _ ->
+                checkAppUpdates(manual = true)
+            }
             .setPositiveButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
             .show()
+    }
+
+    private fun checkAppUpdates(manual: Boolean) {
+        var checkingDialog: AlertDialog? = null
+        if (manual) {
+            checkingDialog = AlertDialog.Builder(this)
+                .setTitle(getStr("Проверка обновлений", "Güncelleme Kontrolü", "Checking for Updates", "Yeniləmə yoxlanışı"))
+                .setMessage(getStr("Поиск новой версии...", "Yeni sürüm aranıyor...", "Checking for a new version...", "Yeni versiya axtarılır..."))
+                .setCancelable(false)
+                .show()
+        }
+
+        UpdateManager.checkForUpdate(this) { info, error ->
+            runOnUiThread {
+                checkingDialog?.dismiss()
+                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                if (info != null) {
+                    showUpdateAvailableDialog(info)
+                } else if (manual) {
+                    if (error != null) {
+                        val errPrefix = getStr("Ошибка проверки обновлений: ", "Güncelleme kontrol hatası: ", "Update check failed: ", "Yeniləmə yoxlanışı xətası: ")
+                        AlertDialog.Builder(this)
+                            .setTitle(getStr("Ошибка", "Hata", "Error", "Xəta"))
+                            .setMessage("$errPrefix$error")
+                            .setPositiveButton("OK", null)
+                            .show()
+                    } else {
+                        val curVer = UpdateManager.getCurrentVersionName(this)
+                        val upToDateMsg = when (currentLang) {
+                            "tr" -> "En güncel sürümü kullanıyorsunuz ($curVer)."
+                            "en" -> "You already have the latest version ($curVer)."
+                            "az" -> "Sizdə ən son versiya quraşdırılıb ($curVer)."
+                            else -> "У вас установлена последняя версия ($curVer)."
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle(getStr("Обновлений нет", "Güncelleme Yok", "No Updates", "Yeniləmə yoxdur"))
+                            .setMessage(upToDateMsg)
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showUpdateAvailableDialog(info: UpdateManager.UpdateInfo) {
+        val curVer = UpdateManager.getCurrentVersionName(this)
+        val header = when (currentLang) {
+            "tr" -> "Yeni sürüm mevcut: ${info.version} (mevcut: $curVer)"
+            "en" -> "New version available: ${info.version} (current: $curVer)"
+            "az" -> "Yeni versiya mövcuddur: ${info.version} (cari: $curVer)"
+            else -> "Доступна новая версия: ${info.version} (текущая: $curVer)"
+        }
+        val notes = if (info.releaseNotes.isNotEmpty()) "\n\n${info.releaseNotes}" else ""
+
+        AlertDialog.Builder(this)
+            .setTitle(getStr("Доступно обновление", "Güncelleme Mevcut", "Update Available", "Yeniləmə mövcuddur"))
+            .setMessage("$header$notes")
+            .setPositiveButton(getStr("Обновить", "Güncelle", "Update", "Yenilə")) { _, _ ->
+                startApkDownload(info)
+            }
+            .setNeutralButton(getStr("Скачать в браузере", "Tarayıcıda indir", "Download in browser", "Brauzerdə endir")) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl)))
+                } catch (e: Exception) {
+                    Toast.makeText(this, getStr("Не удалось открыть браузер", "Tarayıcı açılamadı", "Failed to open browser", "Brauzer açıla bilmədi"), Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(getStr("Позже", "Daha Sonra", "Later", "Sonra"), null)
+            .show()
+    }
+
+    private fun startApkDownload(info: UpdateManager.UpdateInfo) {
+        var cancelled = false
+        val progressLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(24), dpToPx(16), dpToPx(24), dpToPx(16))
+        }
+        val tvProgress = TextView(this).apply {
+            text = getStr("Загрузка обновления...", "Güncelleme indiriliyor...", "Downloading update...", "Yeniləmə endirilir...")
+            textSize = 16f
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(12), 0, 0)
+            }
+        }
+        progressLayout.addView(tvProgress)
+        progressLayout.addView(progressBar)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getStr("Загрузка обновления", "Güncelleme İndiriliyor", "Downloading Update", "Yeniləmə endirilir"))
+            .setView(progressLayout)
+            .setCancelable(false)
+            .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et")) { _, _ ->
+                cancelled = true
+            }
+            .create()
+        dialog.show()
+
+        UpdateManager.downloadApk(
+            context = this,
+            apkUrl = info.apkUrl,
+            expectedSize = info.apkSize,
+            isCancelled = { cancelled },
+            onProgress = { downloaded, total ->
+                runOnUiThread {
+                    if (total > 0) {
+                        progressBar.isIndeterminate = false
+                        progressBar.max = 100
+                        val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                        progressBar.progress = pct
+                        val mbDone = String.format(Locale.US, "%.1f", downloaded / (1024.0 * 1024.0))
+                        val mbTotal = String.format(Locale.US, "%.1f", total / (1024.0 * 1024.0))
+                        tvProgress.text = when (currentLang) {
+                            "tr" -> "İndiriliyor: $pct% ($mbDone / $mbTotal MB)"
+                            "en" -> "Downloading: $pct% ($mbDone / $mbTotal MB)"
+                            "az" -> "Endirilir: $pct% ($mbDone / $mbTotal MB)"
+                            else -> "Загружено: $pct% ($mbDone / $mbTotal МБ)"
+                        }
+                    }
+                }
+            },
+            onFinished = { file, err ->
+                runOnUiThread {
+                    dialog.dismiss()
+                    if (cancelled || isFinishing || isDestroyed) return@runOnUiThread
+                    if (file != null && file.exists()) {
+                        installApkFile(file)
+                    } else {
+                        val errPrefix = getStr("Ошибка загрузки обновления: ", "Güncelleme indirme hatası: ", "Update download failed: ", "Yeniləmə endirmə xətası: ")
+                        AlertDialog.Builder(this)
+                            .setTitle(getStr("Ошибка", "Hata", "Error", "Xəta"))
+                            .setMessage("$errPrefix${err ?: ""}")
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun installApkFile(apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingApkToInstall = apkFile
+            val permMsg = when (currentLang) {
+                "tr" -> "Güncellemeyi yüklemek için bu kaynaktan uygulama yükleme izni vermeniz gerekiyor."
+                "en" -> "To install the update, please allow installing apps from this source."
+                "az" -> "Yeniləməni quraşdırmaq üçün bu mənbədən tətbiq quraşdırmasına icazə verin."
+                else -> "Для установки обновления разрешите установку приложений из этого источника."
+            }
+            AlertDialog.Builder(this)
+                .setTitle(getStr("Разрешение на установку", "Yükleme İzni", "Install Permission", "Quraşdırma icazəsi"))
+                .setMessage(permMsg)
+                .setPositiveButton(getStr("Разрешить", "İzin Ver", "Allow", "İcazə ver")) { _, _ ->
+                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    installUnknownAppsLauncher.launch(intent)
+                }
+                .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et"), null)
+                .show()
+            return
+        }
+
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, getStr("Ошибка запуска установки: ", "Yükleme başlatma hatası: ", "Failed to launch installer: ", "Quraşdırma başladılmadı: ") + (e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showHelpDialog() {
