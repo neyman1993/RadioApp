@@ -482,12 +482,6 @@ class MainActivity : AppCompatActivity() {
             layoutParams = btnParams
             setOnClickListener { showHelpDialog() }
         }
-        val btnAboutTab = Button(this).apply {
-            text = getStr("О программе", "Hakkında", "About", "Proqram haqqında")
-            isAllCaps = false
-            layoutParams = btnParams
-            setOnClickListener { showAboutDialog() }
-        }
         
         navLayout.addView(btnSearchTab)
         navLayout.addView(btnCountriesTab)
@@ -498,7 +492,6 @@ class MainActivity : AppCompatActivity() {
         navLayout.addView(btnRecentTab)
         navLayout.addView(btnTrackHistoryTab)
         navLayout.addView(btnHelpTab)
-        navLayout.addView(btnAboutTab)
 
         listView = ListView(this)
         listAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, ArrayList()) {
@@ -1637,19 +1630,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { showHelpDialog() }
         }
         layout.addView(btnHelp)
-
-        val btnAbout = Button(this).apply {
-            isAllCaps = false
-            text = getStr("О программе", "Hakkında", "About", "Proqram haqqında")
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
-            minHeight = dpToPx(56)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(0, dpToPx(4), 0, dpToPx(4))
-            }
-            setOnClickListener { showAboutDialog() }
-        }
-        layout.addView(btnAbout)
         
         return layout
     }
