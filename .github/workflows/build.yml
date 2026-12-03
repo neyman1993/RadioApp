@@ -45,32 +45,32 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.11
-        name: "Radio Player v2.11"
+        tag_name: v2.12
+        name: "Radio Player v2.12"
         body: |
           [lang:ru]
-          ### Что нового в версии 2.11:
-          - Высококонтрастные кнопки управления мини-плеером для людей со слабым зрением: в светлой теме кнопки отображаются тёмными с белым текстом и чёткой рамкой, а в тёмной теме — светлыми с чёрным текстом
-          - Добавлена чёткая контрастная разделительная линия между списком и панелью плеера
-          - Обновлена справка и раздел «О программе» (версия 2.11, сборка 22)
+          ### Что нового в версии 2.12:
+          - Запланированная запись радио: выбор станции, даты и времени старта, длительности, повтора (разово или ежедневно), режима (тихо в фоне или со звуком) и действия после записи (оставить как есть, остановить воспроизведение или закрыть программу). Запись перенесена в фоновый сервис `PlaybackService` для надёжной работы при выключенном экране
+          - Экспериментальный режим вкладок («Использовать вкладки» в Настройках): до 5 настраиваемых вкладок («Редактировать вкладки» с выбором и изменением порядка), автоматический перенос остальных разделов в верхнее меню и переключение вкладок горизонтальными свайпами влево/вправо
+          - Обновлена справка и раздел «О программе» (версия 2.12, сборка 23)
 
           [lang:tr]
-          ### Sürüm 2.11 yenilikleri:
-          - Az gören kullanıcılar için yüksek kontrastlı oynatıcı kontrolleri: açık temada oynatıcı düğmeleri koyu renkte ve beyaz yazılı, koyu temada ise açık renkte ve siyah yazılı olarak gösterilir
-          - Liste ile oynatıcı paneli arasına belirgin kontrastlı ayırıcı çizgi eklendi
-          - Kılavuz ve Hakkında bölümü güncellendi (2.11, Yapı 22)
+          ### Sürüm 2.12 yenilikleri:
+          - Planlı radyo kaydı: istasyon, başlangıç tarih/saat, süre, tekrar (bir kez veya her gün), mod (arkaplanda sessiz veya sesli) ve kayıt sonrası eylem (hiçbir şey yapma, oynatmayı durdur veya programı kapat) seçimi. Ekran kapalıyken kesintisiz kayıt için kayıt motoru arka plan servisine (`PlaybackService`) taşındı
+          - Deneysel sekmeler modu (Ayarlar'da «Sekmeleri kullan»): en fazla 5 özelleştirilebilir sekme («Sekmeleri düzenle» ile seçim ve sıralama), kalan öğelerin otomatik olarak üst menüye taşınması ve yatay kaydırma hareketleriyle sekmeler arası geçiş
+          - Kılavuz ve Hakkında bölümü güncellendi (2.12, Yapı 23)
 
           [lang:en]
-          ### What's new in v2.11:
-          - High-contrast mini-player controls for low-vision accessibility: control buttons appear dark with white text in Light theme, and bright/light with black text in Dark theme
-          - Added a high-contrast divider between the list and player bar
-          - Updated User Guide and About (v2.11, Build 22)
+          ### What's new in v2.12:
+          - Scheduled radio recording: pick a station, start date & time, duration, repeat schedule (once or daily), recording mode (silent background or with audio), and post-recording action (do nothing, stop playback, or close app). Moved recording engine into background service `PlaybackService` for reliable recording even with screen off
+          - Experimental Tabs mode ("Use tabs" in Settings): up to 5 customizable pinned tabs ("Edit tabs" with toggle & reorder), automatic fallback of unselected items into the top menu, and horizontal swipe gestures between tabs
+          - Updated User Guide and About (v2.12, Build 23)
 
           [lang:az]
-          ### 2.11 versiyasındakı yeniliklər:
-          - Zəif görən istifadəçilər üçün yüksək kontrastlı pleyer düymələri: açıq mövzuda idarəetmə düymələri tünd rəngdə (ağ yazı ilə), qaranlıq mövzuda isə açıq rəngdə (qara yazı ilə) göstərilir
-          - Siyahı ilə pleyer paneli arasına aydın ayırıcı xətt əlavə edildi
-          - Bələdçi və «Proqram haqqında» bölməsi yeniləndi (2.11, Quruluş 22)
+          ### 2.12 versiyasındakı yeniliklər:
+          - Planlı radio yazılışı: stansiya, başlama tarixi və saatı, müddət, təkrar (bir dəfə və ya hər gün), rejim (arxa planda səssiz və ya səsli) və yazılışdan sonrakı əməliyyat (heç nə etmə, oxutmanı dayandır və ya proqramı bağla) seçimi
+          - Eksperimental vərəqlər rejimi (Ayarlarda «Vərəqlərdən istifadə et»): 5-ə qədər fərdiləşdirilə bilən vərəq («Vərəqləri redaktə et»), seçilməyən bölmələrin avtomatik yuxarı menyuya köçürülməsi və üfüqi sürüşdürmə ilə vərəqlər arası keçid
+          - Bələdçi və «Proqram haqqında» bölməsi yeniləndi (2.12, Quruluş 23)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

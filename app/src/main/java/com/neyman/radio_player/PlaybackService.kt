@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -16,10 +17,14 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.IBinder
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -29,7 +34,11 @@ import com.un4seen.bass.BASSHLS
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedReader
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -39,11 +48,14 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.Timer
 import java.util.TimerTask
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.thread
 import java.util.regex.Pattern
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
@@ -55,6 +67,14 @@ class PlaybackService : Service() {
 
     companion object {
         var isPlaying: Boolean = false
+            internal set
+        @Volatile
+        var isRecording: Boolean = false
+            internal set
+        @Volatile
+        var isScheduledRecording: Boolean = false
+            internal set
+        var recordingStationName: String = ""
             internal set
         var currentStation: String = ""
             internal set
@@ -70,6 +90,11 @@ class PlaybackService : Service() {
 
     private val sleepTimerHandler = Handler(Looper.getMainLooper())
     private var sleepTimerRunnable: Runnable? = null
+
+    private val recordingStopHandler = Handler(Looper.getMainLooper())
+    private var recordingStopRunnable: Runnable? = null
+    private var recordThread: Thread? = null
+    private var activeRecordPostAction: String = "keep"
 
     private val playRequestId = AtomicLong(0)
     private val playbackLock = Any()
@@ -744,12 +769,16 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val fallbackName = currentStationName.ifEmpty { "Radio Player" }
-        showNotification(
-            if (streamHandle == 0) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_BUFFERING,
-            if (streamHandle == 0) getStr("Остановлено", "Durduruldu") else getStr("Загрузка...", "Yükleniyor..."),
-            fallbackName
-        )
+        val fallbackName = currentStationName.ifEmpty { recordingStationName.ifEmpty { "Radio Player" } }
+        val initState = if (isPlaying) PlaybackStateCompat.STATE_PLAYING else if (streamHandle == 0) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_BUFFERING
+        val initText = when {
+            isPlaying && currentSongTitle.isNotEmpty() -> currentSongTitle
+            isPlaying -> currentStationName
+            isRecording -> getStr("Идёт запись...", "Kayıt yapılıyor...", "Recording...", "Yazılış gedir...")
+            streamHandle == 0 -> getStr("Остановлено", "Durduruldu")
+            else -> getStr("Загрузка...", "Yükleniyor...")
+        }
+        showNotification(initState, initText, fallbackName)
 
         when (intent?.action) {
             "PLAY_STATION" -> {
@@ -793,8 +822,241 @@ class PlaybackService : Service() {
                 if (mins > 0) startSleepTimer(mins)
             }
             "CANCEL_SLEEP_TIMER" -> cancelSleepTimer()
+            "START_RECORDING" -> {
+                val url = intent.getStringExtra("url") ?: currentUrl
+                val name = intent.getStringExtra("name") ?: currentStationName
+                if (url.isNotEmpty()) {
+                    startStreamRecording(url, name, scheduled = false, durationMinutes = 0, postAction = "keep")
+                }
+            }
+            "STOP_RECORDING" -> {
+                stopStreamRecording(executePostAction = false)
+            }
+            "SCHEDULED_RECORD_START" -> {
+                val scheduleId = intent.getLongExtra("schedule_id", -1L)
+                handleScheduledRecordTrigger(scheduleId)
+            }
         }
         return START_NOT_STICKY
+    }
+
+    private fun handleScheduledRecordTrigger(scheduleId: Long) {
+        if (scheduleId == -1L) return
+        val settings = SettingsManager(this)
+        val schedules = settings.loadRecordingSchedules()
+        val idx = schedules.indexOfFirst { it.id == scheduleId }
+        if (idx == -1) return
+        val sch = schedules[idx]
+
+        // Update schedule for next occurrence or disable one-shot
+        if (sch.repeatMode == "daily") {
+            val nextTime = RecordingScheduler.computeNextDailyTrigger(sch.triggerTimeMillis)
+            val updatedSch = sch.copy(triggerTimeMillis = nextTime, enabled = true)
+            schedules[idx] = updatedSch
+            settings.saveRecordingSchedules(schedules)
+            RecordingScheduler.scheduleAlarm(this, updatedSch)
+        } else {
+            schedules[idx] = sch.copy(enabled = false)
+            settings.saveRecordingSchedules(schedules)
+        }
+
+        if (sch.withSound) {
+            val reqId = playRequestId.incrementAndGet()
+            reconnectHandler.removeCallbacksAndMessages(null)
+            isReconnecting = false
+            reconnectAttempts = 0
+            synchronized(playbackLock) {
+                if (streamHandle != 0) {
+                    BASS.BASS_ChannelStop(streamHandle)
+                    BASS.BASS_StreamFree(streamHandle)
+                    streamHandle = 0
+                    eqFxHandles.fill(0)
+                }
+                isPlaying = false
+            }
+            currentUrl = sch.stationUrl
+            currentStationName = sch.stationName
+            currentSongTitle = ""
+            currentStation = sch.stationName
+            currentTitle = ""
+            updateSessionState(PlaybackStateCompat.STATE_BUFFERING)
+            showNotification(PlaybackStateCompat.STATE_BUFFERING, getStr("Загрузка...", "Yükleniyor..."), sch.stationName)
+            startBassPlayback(reqId, sch.stationUrl, sch.stationName)
+        }
+
+        startStreamRecording(
+            url = sch.stationUrl,
+            stationName = sch.stationName,
+            scheduled = true,
+            durationMinutes = sch.durationMinutes.coerceAtLeast(1),
+            postAction = sch.postAction
+        )
+    }
+
+    private fun startStreamRecording(
+        url: String,
+        stationName: String,
+        scheduled: Boolean,
+        durationMinutes: Int,
+        postAction: String
+    ) {
+        if (isRecording) {
+            stopStreamRecording(executePostAction = false)
+        }
+        isRecording = true
+        isScheduledRecording = scheduled
+        recordingStationName = stationName
+        activeRecordPostAction = postAction
+
+        val recLabel = getStr("Запись: ", "Kayıt: ", "Recording: ", "Yazılış: ") + stationName
+        if (!isPlaying) {
+            showNotification(PlaybackStateCompat.STATE_PLAYING, recLabel, stationName)
+        }
+        AppLogger.log(this, "PlaybackService", "Start recording: $stationName ($url), scheduled=$scheduled, duration=$durationMinutes, postAction=$postAction")
+        broadcastRecordingState(true, getStr("Запись началась...", "Kayıt başladı..."))
+
+        recordingStopRunnable?.let { recordingStopHandler.removeCallbacks(it) }
+        recordingStopRunnable = null
+        if (durationMinutes > 0) {
+            val runnable = Runnable {
+                stopStreamRecording(executePostAction = true)
+            }
+            recordingStopRunnable = runnable
+            recordingStopHandler.postDelayed(runnable, durationMinutes * 60 * 1000L)
+        }
+
+        recordThread = thread {
+            var conn: HttpURLConnection? = null
+            var input: InputStream? = null
+            var out: OutputStream? = null
+            var mediaUri: Uri? = null
+            val settings = SettingsManager(this@PlaybackService)
+            try {
+                val resolvedUrl = resolveStreamUrl(url)
+                val (upstreamConn, _) = openUpstreamConnection(resolvedUrl, wantIcy = false, rangeHeader = null)
+                conn = upstreamConn
+                input = BufferedInputStream(conn.inputStream, 8192)
+
+                val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val safeName = stationName.replace(Regex("[^a-zA-Z0-9.-]"), "_")
+                val ext = settings.recFormat
+                val fileName = "Record_${safeName}_$timestamp$ext"
+                val mimeType = when (ext.lowercase(Locale.ROOT)) {
+                    ".aac" -> "audio/aac"
+                    ".flac" -> "audio/flac"
+                    else -> "audio/mpeg"
+                }
+
+                if (settings.recFolderUri.isNotEmpty()) {
+                    val treeUri = Uri.parse(settings.recFolderUri)
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+                    val newFileUri = DocumentsContract.createDocument(contentResolver, docUri, mimeType, fileName)
+                    out = newFileUri?.let { contentResolver.openOutputStream(it) }
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/radio_player_recordings")
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                    mediaUri = contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+                    out = mediaUri?.let { contentResolver.openOutputStream(it) }
+                } else {
+                    val rootDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "radio_player_recordings")
+                    if (!rootDir.exists()) rootDir.mkdirs()
+                    out = FileOutputStream(File(rootDir, fileName))
+                }
+
+                if (out == null) {
+                    throw IllegalStateException("Cannot create output file")
+                }
+
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                while (isRecording && input.read(buffer).also { bytesRead = it } != -1) {
+                    out.write(buffer, 0, bytesRead)
+                }
+                out.flush()
+            } catch (e: Exception) {
+                AppLogger.log(this@PlaybackService, "PlaybackService", "Recording error: ${e.message}")
+                if (isRecording) {
+                    broadcastRecordingState(false, getStr("Ошибка записи.", "Kayıt hatası."))
+                }
+            } finally {
+                try { out?.close() } catch (_: Exception) {}
+                try { input?.close() } catch (_: Exception) {}
+                try { conn?.disconnect() } catch (_: Exception) {}
+                if (mediaUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    try {
+                        val doneValues = ContentValues().apply {
+                            put(MediaStore.MediaColumns.IS_PENDING, 0)
+                        }
+                        contentResolver.update(mediaUri, doneValues, null, null)
+                    } catch (_: Exception) {}
+                }
+                val wasRecording = isRecording
+                isRecording = false
+                isScheduledRecording = false
+                recordingStationName = ""
+                if (wasRecording) {
+                    broadcastRecordingState(false, getStr("Запись остановлена", "Kayıt durduruldu"))
+                }
+            }
+        }
+    }
+
+    private fun stopStreamRecording(executePostAction: Boolean) {
+        recordingStopRunnable?.let { recordingStopHandler.removeCallbacks(it) }
+        recordingStopRunnable = null
+        val wasRecording = isRecording
+        val postAction = activeRecordPostAction
+        activeRecordPostAction = "keep"
+        isRecording = false
+        isScheduledRecording = false
+        recordingStationName = ""
+        if (wasRecording) {
+            AppLogger.log(this, "PlaybackService", "Stop recording, executePostAction=$executePostAction, postAction=$postAction")
+            broadcastRecordingState(false, getStr("Запись остановлена", "Kayıt durduruldu"))
+        }
+
+        if (executePostAction) {
+            when (postAction) {
+                "close_app" -> {
+                    stopServiceAndApp()
+                }
+                "stop_playback" -> {
+                    synchronized(playbackLock) {
+                        if (streamHandle != 0) {
+                            BASS.BASS_ChannelStop(streamHandle)
+                            BASS.BASS_StreamFree(streamHandle)
+                            streamHandle = 0
+                            eqFxHandles.fill(0)
+                        }
+                        isPlaying = false
+                    }
+                    updateSessionState(PlaybackStateCompat.STATE_PAUSED)
+                    showNotification(PlaybackStateCompat.STATE_PAUSED, getStr("Остановлено", "Durduruldu"), currentStationName.ifEmpty { "Radio Player" })
+                    sendLocalBroadcast(Intent("com.neyman.radio.STATE").apply { putExtra("isPlaying", false) })
+                }
+                else -> {
+                    // "keep": if playback wasn't running at all, stop idle foreground notification cleanly
+                    if (!isPlaying && streamHandle == 0) {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
+                }
+            }
+        } else if (!isPlaying && streamHandle == 0) {
+            showNotification(PlaybackStateCompat.STATE_PAUSED, getStr("Остановлено", "Durduruldu"), currentStationName.ifEmpty { "Radio Player" })
+        }
+    }
+
+    private fun broadcastRecordingState(recording: Boolean, msg: String? = null) {
+        val intent = Intent("com.neyman.radio.RECORD_STATE").apply {
+            putExtra("isRecording", recording)
+            if (!msg.isNullOrEmpty()) putExtra("message", msg)
+        }
+        sendLocalBroadcast(intent)
     }
 
     private fun startSleepTimer(minutes: Int) {
@@ -1265,6 +1527,11 @@ class PlaybackService : Service() {
 
     private fun stopServiceAndApp() {
         isPlaying = false
+        isRecording = false
+        isScheduledRecording = false
+        recordingStationName = ""
+        recordingStopRunnable?.let { recordingStopHandler.removeCallbacks(it) }
+        recordingStopRunnable = null
         currentStation = ""
         currentTitle = ""
         sendActionToActivity("com.neyman.radio.STOP_APP")
@@ -1273,6 +1540,11 @@ class PlaybackService : Service() {
 
     override fun onDestroy() {
         isPlaying = false
+        isRecording = false
+        isScheduledRecording = false
+        recordingStationName = ""
+        recordingStopRunnable?.let { recordingStopHandler.removeCallbacks(it) }
+        recordingStopRunnable = null
         currentStation = ""
         currentTitle = ""
         cancelSleepTimer()

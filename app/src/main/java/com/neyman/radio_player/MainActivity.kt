@@ -2,6 +2,8 @@ package com.neyman.radio_player
 
 import android.Manifest
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.DialogInterface
 import android.content.*
 import android.content.res.ColorStateList
@@ -15,10 +17,12 @@ import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.*
 import android.provider.DocumentsContract
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.text.Editable
@@ -67,6 +71,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var navLayout: LinearLayout
     private lateinit var navScroll: ScrollView
+    private lateinit var tabBarScroll: HorizontalScrollView
+    private lateinit var tabBarLayout: LinearLayout
+    private lateinit var btnInlineSearch: Button
+    private lateinit var tabGestureDetector: GestureDetector
     private lateinit var listView: ListView
     private lateinit var settingsScroll: ScrollView
     private lateinit var listAdapter: ArrayAdapter<String>
@@ -78,6 +86,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var countrySearchLayout: LinearLayout
     private var allCountries = ArrayList<String>()
     private var allLoadedStations = ArrayList<Station>()
+    private var displayedSchedules = ArrayList<RecordingSchedule>()
     private var m3uImportTarget = "CUSTOM"
 
     private var currentMode = "MAIN_MENU"
@@ -117,8 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var consecutiveErrorSkips = 0
     private val autoSwitchHandler = Handler(Looper.getMainLooper())
 
-    private var isRecording = false
-    private var recordThread: Thread? = null
+    private val isRecording: Boolean get() = PlaybackService.isRecording
 
     private val API_SERVERS = listOf(
         "all.api.radio-browser.info",
@@ -233,6 +241,16 @@ class MainActivity : AppCompatActivity() {
                 "com.neyman.radio.NEXT" -> playNext(isAutoSwitch = false)
                 "com.neyman.radio.PREV" -> playPrev()
                 "com.neyman.radio.STOP_APP" -> attemptExit(force = true)
+                "com.neyman.radio.RECORD_STATE" -> {
+                    val msg = intent.getStringExtra("message")
+                    if (!msg.isNullOrEmpty()) {
+                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                        stationNameText.announceForAccessibility(msg)
+                    }
+                    if (currentMode == "SCHEDULED_RECORDINGS") {
+                        refreshScheduledRecordingsList()
+                    }
+                }
             }
         }
     }
@@ -437,6 +455,7 @@ class MainActivity : AppCompatActivity() {
             addAction("com.neyman.radio.NEXT")
             addAction("com.neyman.radio.PREV")
             addAction("com.neyman.radio.STOP_APP")
+            addAction("com.neyman.radio.RECORD_STATE")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(playbackReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -695,18 +714,43 @@ class MainActivity : AppCompatActivity() {
         miniPlayerLayout.addView(stationNameText)
         miniPlayerLayout.addView(controlsLayout)
 
+        tabBarLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(6), dpToPx(4), dpToPx(6), dpToPx(4))
+        }
+        tabBarScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            isFillViewport = true
+            addView(tabBarLayout, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        mainLayout.addView(tabBarScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
         navScroll = ScrollView(this).apply { isFillViewport = true }
         navScroll.addView(navLayout, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         mainLayout.addView(navScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         countrySearchLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             setPadding(16, 8, 16, 8)
         }
         countrySearchEdit = EditText(this).apply {
             hint = getStr("Поиск страны...", "Ülke ara...")
             setSingleLine(true)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && currentMode == "SEARCH_RESULTS") {
+                    val q = text.toString().trim()
+                    if (q.isNotEmpty()) fetchStations(q, isSearch = true)
+                    true
+                } else {
+                    false
+                }
+            }
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -720,64 +764,52 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
+        btnInlineSearch = Button(this).apply {
+            text = getStr("Найти", "Ara")
+            isAllCaps = false
+            visibility = View.GONE
+            setOnClickListener {
+                val q = countrySearchEdit.text.toString().trim()
+                if (q.isNotEmpty()) fetchStations(q, isSearch = true)
+            }
+        }
         countrySearchLayout.addView(countrySearchEdit)
+        countrySearchLayout.addView(btnInlineSearch)
         mainLayout.addView(countrySearchLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         mainLayout.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         mainLayout.addView(settingsScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         mainLayout.addView(miniPlayerLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        
+
+        tabGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (!settings.tabsModeEnabled || currentMode == "SETTINGS" || e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (kotlin.math.abs(dx) > dpToPx(70) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.8f && kotlin.math.abs(velocityX) > 150f) {
+                    // Ignore swipe started inside horizontal tab bar itself
+                    val loc = IntArray(2)
+                    tabBarScroll.getLocationOnScreen(loc)
+                    if (e1.rawY >= loc[1] && e1.rawY <= loc[1] + tabBarScroll.height) {
+                        return false
+                    }
+                    if (dx < 0) moveTab(1) else moveTab(-1)
+                    return true
+                }
+                return false
+            }
+        })
+
         setContentView(mainLayout)
+        rebuildTabBar()
         updateUIForMode()
 
-        btnSearchTab.setOnClickListener { showSearchDialog() }
-        btnCountriesTab.setOnClickListener { 
-            currentMode = "COUNTRIES"; updateUIForMode()
-            if (countries.isEmpty()) loadCountries() else { countrySearchEdit.setText(""); updateList(allCountries); countries.clear(); countries.addAll(allCountries); listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi")) }
-        }
-        btnGenresTab.setOnClickListener {
-            currentMode = "GENRES"; updateUIForMode()
-            if (genres.isEmpty()) loadGenres() else { updateList(genres); listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi", "Loaded ${genres.size} genres", "${genres.size} janr yükləndi")) }
-        }
-        btnTopTab.setOnClickListener {
-            currentMode = "TOP_STATIONS"; updateUIForMode()
-            if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
-                stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
-                thread {
-                    val list = RadioDatabaseManager.getPopularStations(this, 100, settings.minBitrate, settings.hideDuplicates)
-                    stations.clear()
-                    stations.addAll(list)
-                    allLoadedStations.clear()
-                    allLoadedStations.addAll(list)
-                    runOnUiThread {
-                        updateList(stations.map { it.name })
-                        val stCount = stations.size
-                        listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
-                    }
-                }
-                return@setOnClickListener
-            }
-            fetchStations("topclick/100") 
-        }
-        btnFavTab.setOnClickListener { 
-            currentMode = "FAVORITES"; updateUIForMode()
-            updateList(favorites.map { it.name }); listView.announceForAccessibility(getStr("В избранном ${favorites.size} станций", "Favorilerde ${favorites.size} istasyon var", "${favorites.size} stations in favorites", "Sevimlilərdə ${favorites.size} stansiya var"))
-        }
-        btnCustomTab.setOnClickListener { 
-            currentMode = "CUSTOM_STATIONS"; updateUIForMode()
-            countrySearchEdit.setText("")
-            customStations.clear()
-            customStations.addAll(allLoadedCustomStations)
-            updateList(customStations.map { it.name })
-            val cSize = customStations.size
-            listView.announceForAccessibility(getStr("Пользовательских станций: $cSize", "Kullanıcı istasyonları: $cSize", "Custom stations: $cSize", "İstifadəçi stansiyaları: $cSize"))
-        }
-        btnRecentTab.setOnClickListener {
-            currentMode = "RECENT_STATIONS"; updateUIForMode()
-            recentStations = settings.loadStationHistory()
-            updateList(recentStations.map { it.name })
-            val rSize = recentStations.size
-            listView.announceForAccessibility(if (rSize == 0) getStr("История станций пуста", "İstasyon geçmişi boş") else getStr("Недавних станций: $rSize", "Son çalınan istasyon: $rSize", "Recent stations: $rSize", "Son stansiyalar: $rSize"))
-        }
+        btnSearchTab.setOnClickListener { switchToSection("SEARCH") }
+        btnCountriesTab.setOnClickListener { switchToSection("COUNTRIES") }
+        btnGenresTab.setOnClickListener { switchToSection("GENRES") }
+        btnTopTab.setOnClickListener { switchToSection("TOP_STATIONS") }
+        btnFavTab.setOnClickListener { switchToSection("FAVORITES") }
+        btnCustomTab.setOnClickListener { switchToSection("CUSTOM_STATIONS") }
+        btnRecentTab.setOnClickListener { switchToSection("RECENT_STATIONS") }
 
         listView.setOnItemClickListener { _, _, position, _ ->
             when (currentMode) {
@@ -786,6 +818,17 @@ class MainActivity : AppCompatActivity() {
                 "FAVORITES" -> playStation(position, favorites)
                 "CUSTOM_STATIONS" -> playStation(position, customStations)
                 "RECENT_STATIONS" -> playStation(position, recentStations)
+                "TRACK_HISTORY" -> {
+                    val tracks = settings.loadTrackHistory()
+                    if (position in tracks.indices) showTrackActionDialog(tracks[position])
+                }
+                "SCHEDULED_RECORDINGS" -> {
+                    if (position == 0) {
+                        showAddScheduleDialog()
+                    } else if (position - 1 in displayedSchedules.indices) {
+                        showScheduleActionDialog(displayedSchedules[position - 1])
+                    }
+                }
                 else -> playStation(position, stations)
             }
         }
@@ -809,7 +852,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 return@setOnItemLongClickListener false
             }
-            if (currentMode == "GENRES") return@setOnItemLongClickListener false
+            if (currentMode == "GENRES" || currentMode == "TRACK_HISTORY" || currentMode == "SCHEDULED_RECORDINGS") return@setOnItemLongClickListener false
             val list = when (currentMode) {
                 "FAVORITES" -> favorites
                 "CUSTOM_STATIONS" -> customStations
@@ -817,6 +860,13 @@ class MainActivity : AppCompatActivity() {
                 else -> stations
             }
             if (position in list.indices) { showStationListMenu(list[position]); true } else false
+        }
+
+        if (settings.tabsModeEnabled) {
+            val tabs = settings.loadSelectedTabsOrder()
+            if (tabs.isNotEmpty()) {
+                switchToSection(tabs[0], fromTab = true)
+            }
         }
 
         val lastStation = settings.getLastStation()
@@ -836,10 +886,209 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::tabGestureDetector.isInitialized && settings.tabsModeEnabled && currentMode != "SETTINGS") {
+            tabGestureDetector.onTouchEvent(ev)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun getActiveTabId(): String {
+        return when (currentMode) {
+            "SEARCH_RESULTS" -> "SEARCH"
+            "STATIONS_OF_COUNTRY" -> "COUNTRIES"
+            "STATIONS_OF_GENRE" -> "GENRES"
+            else -> currentMode
+        }
+    }
+
+    private fun getTabTitle(tabId: String): String {
+        return when (tabId) {
+            "SEARCH" -> getStr("Поиск", "Arama", "Search", "Axtarış")
+            "COUNTRIES" -> getStr("Страны", "Ülkeler", "Countries", "Ölkələr")
+            "GENRES" -> getStr("Жанры", "Türler", "Genres", "Janrlar")
+            "TOP_STATIONS" -> getStr("Популярные", "Popüler", "Popular", "Populyar")
+            "FAVORITES" -> getStr("Избранное", "Favoriler", "Favorites", "Sevimlilər")
+            "CUSTOM_STATIONS" -> getStr("Пользовательские станции", "Kullanıcı İstasyonları", "Custom stations", "İstifadəçi stansiyaları")
+            "RECENT_STATIONS" -> getStr("История станций", "Son Çalınan İstasyonlar", "Station history", "Stansiya tarixçəsi")
+            "TRACK_HISTORY" -> getStr("История треков", "Son dinlenen şarkılar", "Track history", "Son dinlənilən mahnılar")
+            "SCHEDULED_RECORDINGS" -> getStr("Запланированная запись", "Planlı Kayıt", "Scheduled recording", "Planlı yazılış")
+            else -> tabId
+        }
+    }
+
+    private fun rebuildTabBar() {
+        if (!::tabBarLayout.isInitialized) return
+        tabBarLayout.removeAllViews()
+        if (!settings.tabsModeEnabled) {
+            tabBarScroll.visibility = View.GONE
+            return
+        }
+        val tabs = settings.loadSelectedTabsOrder()
+        val isNight = isNightModeActive()
+        val activeId = getActiveTabId()
+
+        for ((index, tabId) in tabs.withIndex()) {
+            val isSelectedTab = (tabId == activeId)
+            val btn = Button(this).apply {
+                text = getTabTitle(tabId)
+                isAllCaps = false
+                isSelected = isSelectedTab
+                textSize = 14f
+                setTypeface(null, if (isSelectedTab) Typeface.BOLD else Typeface.NORMAL)
+                setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+                minHeight = dpToPx(44)
+                val fill = if (isSelectedTab) {
+                    if (isNight) Color.parseColor("#FFFFFF") else Color.parseColor("#0A2E5C")
+                } else {
+                    if (isNight) Color.parseColor("#2A2F3A") else Color.parseColor("#DCE3EC")
+                }
+                val txtColor = if (isSelectedTab) {
+                    if (isNight) Color.parseColor("#000000") else Color.parseColor("#FFFFFF")
+                } else {
+                    if (isNight) Color.parseColor("#FFFFFF") else Color.parseColor("#000000")
+                }
+                val shape = GradientDrawable().apply {
+                    cornerRadius = dpToPx(8).toFloat()
+                    setColor(fill)
+                    setStroke(dpToPx(1), if (isNight) Color.parseColor("#90A4AE") else Color.parseColor("#1A202C"))
+                }
+                background = shape
+                backgroundTintList = null
+                setTextColor(txtColor)
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(dpToPx(3), dpToPx(2), dpToPx(3), dpToPx(2))
+                }
+                layoutParams = lp
+                val posDesc = "${index + 1} / ${tabs.size}"
+                contentDescription = "${getTabTitle(tabId)}, $posDesc"
+                setOnClickListener { switchToSection(tabId, fromTab = true) }
+            }
+            tabBarLayout.addView(btn)
+        }
+        tabBarScroll.visibility = if (currentMode == "SETTINGS") View.GONE else View.VISIBLE
+    }
+
+    private fun moveTab(delta: Int) {
+        val tabs = settings.loadSelectedTabsOrder()
+        if (tabs.size <= 1) return
+        val curIdx = tabs.indexOf(getActiveTabId()).takeIf { it >= 0 } ?: 0
+        val nextIdx = (curIdx + delta + tabs.size) % tabs.size
+        val nextTabId = tabs[nextIdx]
+        switchToSection(nextTabId, fromTab = true)
+        tabBarLayout.announceForAccessibility(getTabTitle(nextTabId))
+    }
+
+    private fun switchToSection(sectionId: String, fromTab: Boolean = false) {
+        when (sectionId) {
+            "SEARCH" -> {
+                if (settings.tabsModeEnabled) {
+                    currentMode = "SEARCH_RESULTS"
+                    updateUIForMode()
+                    countrySearchEdit.setText("")
+                    updateList(stations.map { it.name })
+                    countrySearchEdit.requestFocus()
+                } else {
+                    showSearchDialog()
+                }
+            }
+            "COUNTRIES" -> {
+                currentMode = "COUNTRIES"
+                updateUIForMode()
+                if (countries.isEmpty()) {
+                    loadCountries()
+                } else {
+                    countrySearchEdit.setText("")
+                    updateList(allCountries)
+                    countries.clear()
+                    countries.addAll(allCountries)
+                    listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi"))
+                }
+            }
+            "GENRES" -> {
+                currentMode = "GENRES"
+                updateUIForMode()
+                if (genres.isEmpty()) {
+                    loadGenres()
+                } else {
+                    updateList(genres)
+                    listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi", "Loaded ${genres.size} genres", "${genres.size} janr yükləndi"))
+                }
+            }
+            "TOP_STATIONS" -> {
+                currentMode = "TOP_STATIONS"
+                updateUIForMode()
+                if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
+                    stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
+                    thread {
+                        val list = RadioDatabaseManager.getPopularStations(this, 100, settings.minBitrate, settings.hideDuplicates)
+                        stations.clear()
+                        stations.addAll(list)
+                        allLoadedStations.clear()
+                        allLoadedStations.addAll(list)
+                        runOnUiThread {
+                            updateList(stations.map { it.name })
+                            val stCount = stations.size
+                            listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
+                        }
+                    }
+                    return
+                }
+                fetchStations("topclick/100")
+            }
+            "FAVORITES" -> {
+                currentMode = "FAVORITES"
+                updateUIForMode()
+                updateList(favorites.map { it.name })
+                listView.announceForAccessibility(getStr("В избранном ${favorites.size} станций", "Favorilerde ${favorites.size} istasyon var", "${favorites.size} stations in favorites", "Sevimlilərdə ${favorites.size} stansiya var"))
+            }
+            "CUSTOM_STATIONS" -> {
+                currentMode = "CUSTOM_STATIONS"
+                updateUIForMode()
+                countrySearchEdit.setText("")
+                customStations.clear()
+                customStations.addAll(allLoadedCustomStations)
+                updateList(customStations.map { it.name })
+                val cSize = customStations.size
+                listView.announceForAccessibility(getStr("Пользовательских станций: $cSize", "Kullanıcı istasyonları: $cSize", "Custom stations: $cSize", "İstifadəçi stansiyaları: $cSize"))
+            }
+            "RECENT_STATIONS" -> {
+                currentMode = "RECENT_STATIONS"
+                updateUIForMode()
+                recentStations = settings.loadStationHistory()
+                updateList(recentStations.map { it.name })
+                val rSize = recentStations.size
+                listView.announceForAccessibility(if (rSize == 0) getStr("История станций пуста", "İstasyon geçmişi boş") else getStr("Недавних станций: $rSize", "Son çalınan istasyon: $rSize", "Recent stations: $rSize", "Son stansiyalar: $rSize"))
+            }
+            "TRACK_HISTORY" -> {
+                if (settings.tabsModeEnabled) {
+                    currentMode = "TRACK_HISTORY"
+                    updateUIForMode()
+                    val tracks = settings.loadTrackHistory()
+                    updateList(tracks)
+                } else {
+                    showTrackHistoryDialog()
+                }
+            }
+            "SCHEDULED_RECORDINGS" -> {
+                currentMode = "SCHEDULED_RECORDINGS"
+                updateUIForMode()
+                refreshScheduledRecordingsList()
+            }
+        }
+    }
+
     private fun updateUIForMode() {
         countrySearchLayout.visibility = View.GONE
+        btnInlineSearch.visibility = View.GONE
+        val tabsOn = settings.tabsModeEnabled
         when (currentMode) {
             "MAIN_MENU" -> { 
+                if (tabsOn) {
+                    val firstTab = settings.loadSelectedTabsOrder().firstOrNull() ?: "FAVORITES"
+                    switchToSection(firstTab, fromTab = true)
+                    return
+                }
                 navScroll.visibility = View.VISIBLE; navLayout.visibility = View.VISIBLE; listView.visibility = View.GONE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
                 btnRecentTab.visibility = if (settings.stationHistoryEnabled) View.VISIBLE else View.GONE
@@ -850,20 +1099,25 @@ class MainActivity : AppCompatActivity() {
             "SEARCH_RESULTS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
-                supportActionBar?.title = getStr("Результаты поиска", "Arama Sonuçları") 
+                if (tabsOn) {
+                    countrySearchLayout.visibility = View.VISIBLE
+                    btnInlineSearch.visibility = View.VISIBLE
+                    countrySearchEdit.hint = getStr("Поиск по названию...", "İsimle ara...")
+                }
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
+                supportActionBar?.title = if (tabsOn) getTabTitle("SEARCH") else getStr("Результаты поиска", "Arama Sonuçları") 
             }
             "COUNTRIES" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE; countrySearchLayout.visibility = View.VISIBLE
                 countrySearchEdit.hint = getStr("Поиск страны...", "Ülke ara...")
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Страны", "Ülkeler") 
             }
             "GENRES" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Жанры", "Türler") 
             }
             "STATIONS_OF_COUNTRY" -> { 
@@ -882,27 +1136,39 @@ class MainActivity : AppCompatActivity() {
             "TOP_STATIONS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Популярные станции", "Popüler İstasyonlar") 
             }
             "FAVORITES" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Избранное", "Favoriler") 
             }
             "CUSTOM_STATIONS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE; countrySearchLayout.visibility = View.VISIBLE
                 countrySearchEdit.hint = getStr("Поиск среди своих станций...", "Kullanıcı istasyonlarında ara...")
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Пользовательские станции", "Kullanıcı İstasyonları") 
             }
             "RECENT_STATIONS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
-                supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("История станций", "Son Çalınan İstasyonlar") 
+            }
+            "TRACK_HISTORY" -> {
+                navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
+                miniPlayerLayout.visibility = View.VISIBLE
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
+                supportActionBar?.title = getStr("История треков", "Son dinlenen şarkılar")
+            }
+            "SCHEDULED_RECORDINGS" -> {
+                navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
+                miniPlayerLayout.visibility = View.VISIBLE
+                supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
+                supportActionBar?.title = getTabTitle("SCHEDULED_RECORDINGS")
             }
             "SETTINGS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.GONE; settingsScroll.visibility = View.VISIBLE
@@ -911,32 +1177,54 @@ class MainActivity : AppCompatActivity() {
                 supportActionBar?.title = getStr("Настройки", "Ayarlar") 
             }
         }
+        rebuildTabBar()
         invalidateOptionsMenu()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 1, 0, getStr("Настройки", "Ayarlar", "Settings", "Ayarlar"))
-        menu.add(0, 8, 0, getStr("Справка", "Kılavuz", "Help", "Kömək"))
-        menu.add(0, 7, 0, getStr("О программе", "Hakkında", "About", "Proqram haqqında"))
-        menu.add(0, 3, 0, getStr("Добавить станцию", "İstasyon Ekle", "Add Station", "Stansiya əlavə et"))
-        menu.add(0, 6, 0, getStr("Очистить историю", "Geçmişi Temizle", "Clear History", "Tarixçəni təmizlə"))
-        menu.add(0, 4, 0, getStr("Экспорт в M3U", "M3U Olarak Dışa Aktar", "Export to M3U", "M3U kimi ixrac et"))
-        menu.add(0, 2, 0, getStr("Выход", "Çıkış", "Exit", "Çıxış"))
-        return super.onCreateOptionsMenu(menu)
+        return true
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        val showMenu = currentMode != "SETTINGS"
-        for (i in 0 until menu.size()) { menu.getItem(i).isVisible = showMenu }
-        if (showMenu) {
-            menu.findItem(3)?.isVisible = (currentMode == "CUSTOM_STATIONS")
-            menu.findItem(4)?.isVisible = (currentMode == "CUSTOM_STATIONS" || currentMode == "FAVORITES")
-            menu.findItem(6)?.isVisible = (currentMode == "RECENT_STATIONS" && recentStations.isNotEmpty())
+        menu.clear()
+        if (currentMode == "SETTINGS") {
+            return super.onPrepareOptionsMenu(menu)
         }
+        val tabsOn = settings.tabsModeEnabled
+        val selectedTabs = if (tabsOn) settings.loadSelectedTabsOrder() else emptyList()
+
+        menu.add(0, 1, 0, getStr("Настройки", "Ayarlar", "Settings", "Ayarlar"))
+        if (!tabsOn) {
+            menu.add(0, 9, 0, getTabTitle("SCHEDULED_RECORDINGS"))
+        } else {
+            for ((idx, secId) in SettingsManager.ALL_TAB_IDS.withIndex()) {
+                if (secId in selectedTabs) continue
+                if (secId == "RECENT_STATIONS" && !settings.stationHistoryEnabled) continue
+                if (secId == "TRACK_HISTORY" && !settings.trackHistoryEnabled) continue
+                menu.add(0, 100 + idx, 0, getTabTitle(secId))
+            }
+        }
+        if (currentMode == "CUSTOM_STATIONS") {
+            menu.add(0, 3, 0, getStr("Добавить станцию", "İstasyon Ekle", "Add Station", "Stansiya əlavə et"))
+        }
+        if (currentMode == "CUSTOM_STATIONS" || currentMode == "FAVORITES") {
+            menu.add(0, 4, 0, getStr("Экспорт в M3U", "M3U Olarak Dışa Aktar", "Export to M3U", "M3U kimi ixrac et"))
+        }
+        if (currentMode == "RECENT_STATIONS" && recentStations.isNotEmpty()) {
+            menu.add(0, 6, 0, getStr("Очистить историю", "Geçmişi Temizle", "Clear History", "Tarixçəni təmizlə"))
+        }
+        menu.add(0, 8, 0, getStr("Справка", "Kılavuz", "Help", "Kömək"))
+        menu.add(0, 7, 0, getStr("О программе", "Hakkında", "About", "Proqram haqqında"))
+        menu.add(0, 2, 0, getStr("Выход", "Çıkış", "Exit", "Çıxış"))
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId >= 100 && item.itemId < 100 + SettingsManager.ALL_TAB_IDS.size) {
+            val secId = SettingsManager.ALL_TAB_IDS[item.itemId - 100]
+            switchToSection(secId, fromTab = false)
+            return true
+        }
         when (item.itemId) {
             android.R.id.home -> onBackPressed()
             1 -> { preSettingsMode = currentMode; currentMode = "SETTINGS"; updateUIForMode() }
@@ -954,6 +1242,7 @@ class MainActivity : AppCompatActivity() {
             6 -> clearStationHistoryDialog()
             7 -> showAboutDialog()
             8 -> showHelpDialog()
+            9 -> switchToSection("SCHEDULED_RECORDINGS", fromTab = false)
         }
         return super.onOptionsItemSelected(item)
     }
@@ -962,8 +1251,22 @@ class MainActivity : AppCompatActivity() {
         when (currentMode) {
             "STATIONS_OF_COUNTRY" -> { currentMode = "COUNTRIES"; countrySearchEdit.setText(""); updateUIForMode(); countries.clear(); countries.addAll(allCountries); updateList(countries) }
             "STATIONS_OF_GENRE" -> { currentMode = "GENRES"; updateUIForMode(); updateList(genres) }
-            "COUNTRIES", "GENRES", "TOP_STATIONS", "FAVORITES", "CUSTOM_STATIONS", "RECENT_STATIONS", "SEARCH_RESULTS" -> { currentMode = "MAIN_MENU"; updateUIForMode() }
-            "SETTINGS" -> { currentMode = preSettingsMode; updateUIForMode() }
+            "SETTINGS" -> {
+                currentMode = if (settings.tabsModeEnabled && preSettingsMode == "MAIN_MENU") {
+                    settings.loadSelectedTabsOrder().firstOrNull() ?: "FAVORITES"
+                } else {
+                    preSettingsMode
+                }
+                updateUIForMode()
+            }
+            "COUNTRIES", "GENRES", "TOP_STATIONS", "FAVORITES", "CUSTOM_STATIONS", "RECENT_STATIONS", "SEARCH_RESULTS", "TRACK_HISTORY", "SCHEDULED_RECORDINGS" -> {
+                if (settings.tabsModeEnabled) {
+                    super.onBackPressed()
+                } else {
+                    currentMode = "MAIN_MENU"
+                    updateUIForMode()
+                }
+            }
             else -> super.onBackPressed()
         }
     }
@@ -1212,6 +1515,37 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
             recreate()
         }
+
+        lateinit var btnEditTabs: Button
+        addSwitchSetting(
+            layout,
+            getStr("Использовать вкладки (экспериментально)", "Sekmeleri kullan (deneysel)", "Use tabs (experimental)", "Vərəqlərdən istifadə et (eksperimental)"),
+            settings.tabsModeEnabled
+        ) { enabled ->
+            settings.tabsModeEnabled = enabled
+            btnEditTabs.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (enabled) {
+                preSettingsMode = settings.loadSelectedTabsOrder().firstOrNull() ?: "FAVORITES"
+            } else {
+                preSettingsMode = "MAIN_MENU"
+            }
+            rebuildTabBar()
+            invalidateOptionsMenu()
+        }
+
+        btnEditTabs = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Редактировать вкладки (до 5)", "Sekmeleri düzenle (en fazla 5)", "Edit tabs (up to 5)", "Vərəqləri redaktə et (maks. 5)")
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14))
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dpToPx(4), 0, dpToPx(4))
+            }
+            visibility = if (settings.tabsModeEnabled) View.VISIBLE else View.GONE
+            setOnClickListener { showEditTabsDialog() }
+        }
+        layout.addView(btnEditTabs)
 
         lateinit var btnTuneCustom: Button
         val btnEqSetting = Button(this).apply {
@@ -2192,45 +2526,415 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleRecording() {
-        if (currentStationIndex == -1 || currentPlaylist.isEmpty()) return
-        
         if (isRecording) {
-            isRecording = false
-            Toast.makeText(this, getStr("Запись остановлена", "Kayıt durduruldu"), Toast.LENGTH_SHORT).show()
+            val stopIntent = Intent(this, PlaybackService::class.java).apply {
+                action = "STOP_RECORDING"
+            }
+            startService(stopIntent)
             return
         }
-        startRecordingLogic()
+        if (currentStationIndex == -1 || currentPlaylist.isEmpty()) return
+        val station = currentPlaylist[currentStationIndex]
+        val recIntent = Intent(this, PlaybackService::class.java).apply {
+            action = "START_RECORDING"
+            putExtra("url", station.url)
+            putExtra("name", station.name)
+        }
+        ContextCompat.startForegroundService(this, recIntent)
     }
 
-    private fun startRecordingLogic() {
-        isRecording = true
-        val station = currentPlaylist[currentStationIndex]
-        Toast.makeText(this, getStr("Запись началась...", "Kayıt başladı..."), Toast.LENGTH_SHORT).show()
-        
-        recordThread = thread {
-            var input: InputStream? = null; var out: OutputStream? = null
-            try {
-                val conn = URL(station.url).openConnection() as HttpURLConnection
-                conn.connectTimeout = 10000; conn.readTimeout = 10000; input = conn.inputStream
-                val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                val fileName = "Record_${station.name.replace(Regex("[^a-zA-Z0-9.-]"), "_")}_$timestamp${settings.recFormat}"
-                
-                if (settings.recFolderUri.isNotEmpty()) {
-                    val treeUri = Uri.parse(settings.recFolderUri)
-                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-                    val newFileUri = DocumentsContract.createDocument(contentResolver, docUri, "audio/*", fileName)
-                    out = newFileUri?.let { contentResolver.openOutputStream(it) }
-                } else {
-                    val rootDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "radio_player_recordings")
-                    if (!rootDir.exists()) rootDir.mkdirs()
-                    out = FileOutputStream(File(rootDir, fileName))
-                }
-                
-                val buffer = ByteArray(8192); var bytesRead = 0
-                while (isRecording && input?.read(buffer).also { bytesRead = it ?: -1 } != -1) { out?.write(buffer, 0, bytesRead) }
-            } catch (e: Exception) { runOnUiThread { isRecording = false; Toast.makeText(this@MainActivity, getStr("Ошибка записи.", "Kayıt hatası."), Toast.LENGTH_LONG).show() } }
-            finally { try { out?.close() } catch (e: Exception) {}; try { input?.close() } catch (e: Exception) {}; isRecording = false }
+    private fun showEditTabsDialog() {
+        val selected = settings.loadSelectedTabsOrder().toMutableList()
+        val orderedAll = mutableListOf<String>().apply {
+            addAll(selected)
+            for (id in SettingsManager.ALL_TAB_IDS) {
+                if (id !in this) add(id)
+            }
         }
+
+        val scroll = ScrollView(this)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+        }
+        scroll.addView(container)
+
+        fun buildRows() {
+            container.removeAllViews()
+            val infoTv = TextView(this).apply {
+                text = when (currentLang) {
+                    "tr" -> "En fazla ${SettingsManager.MAX_TABS} sekme seçebilirsiniz (${selected.size}/${SettingsManager.MAX_TABS}). Diğer bölümler menüde yer alacaktır."
+                    "en" -> "Select up to ${SettingsManager.MAX_TABS} tabs (${selected.size}/${SettingsManager.MAX_TABS}). Remaining items stay in the top menu."
+                    "az" -> "Ən çoxu ${SettingsManager.MAX_TABS} vərəq seçə bilərsiniz (${selected.size}/${SettingsManager.MAX_TABS}). Qalan bölmələr menyuda olacaq."
+                    else -> "Выберите до ${SettingsManager.MAX_TABS} вкладок (${selected.size}/${SettingsManager.MAX_TABS}). Остальные пункты останутся в меню."
+                }
+                textSize = 14f
+                setPadding(0, 0, 0, dpToPx(10))
+            }
+            container.addView(infoTv)
+
+            for ((idx, id) in orderedAll.withIndex()) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dpToPx(4), 0, dpToPx(4))
+                }
+                val cb = CheckBox(this).apply {
+                    text = getTabTitle(id)
+                    textSize = 15f
+                    isChecked = id in selected
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    setOnClickListener {
+                        if (isChecked) {
+                            if (selected.size >= SettingsManager.MAX_TABS) {
+                                isChecked = false
+                                val limitMsg = when (currentLang) {
+                                    "tr" -> "En fazla ${SettingsManager.MAX_TABS} sekme seçilebilir"
+                                    "en" -> "Maximum ${SettingsManager.MAX_TABS} tabs allowed"
+                                    "az" -> "Maksimum ${SettingsManager.MAX_TABS} vərəq seçilə bilər"
+                                    else -> "Максимум ${SettingsManager.MAX_TABS} вкладок"
+                                }
+                                Toast.makeText(this@MainActivity, limitMsg, Toast.LENGTH_SHORT).show()
+                            } else {
+                                selected.add(id)
+                                buildRows()
+                            }
+                        } else {
+                            if (selected.size <= 1) {
+                                isChecked = true
+                                val minMsg = when (currentLang) {
+                                    "tr" -> "En az 1 sekme kalmalıdır"
+                                    "en" -> "At least 1 tab is required"
+                                    "az" -> "Ən azı 1 vərəq qalmalıdır"
+                                    else -> "Должна остаться минимум 1 вкладка"
+                                }
+                                Toast.makeText(this@MainActivity, minMsg, Toast.LENGTH_SHORT).show()
+                            } else {
+                                selected.remove(id)
+                                buildRows()
+                            }
+                        }
+                    }
+                }
+                row.addView(cb)
+
+                val btnUp = Button(this).apply {
+                    text = getStr("Вверх", "Yukarı", "Up", "Yuxarı")
+                    isAllCaps = false
+                    isEnabled = idx > 0
+                    setOnClickListener {
+                        if (idx > 0) {
+                            Collections.swap(orderedAll, idx, idx - 1)
+                            val newSel = orderedAll.filter { it in selected }
+                            selected.clear()
+                            selected.addAll(newSel)
+                            buildRows()
+                        }
+                    }
+                }
+                val btnDown = Button(this).apply {
+                    text = getStr("Вниз", "Aşağı", "Down", "Aşağı")
+                    isAllCaps = false
+                    isEnabled = idx < orderedAll.size - 1
+                    setOnClickListener {
+                        if (idx < orderedAll.size - 1) {
+                            Collections.swap(orderedAll, idx, idx + 1)
+                            val newSel = orderedAll.filter { it in selected }
+                            selected.clear()
+                            selected.addAll(newSel)
+                            buildRows()
+                        }
+                    }
+                }
+                row.addView(btnUp)
+                row.addView(btnDown)
+                container.addView(row)
+            }
+        }
+        buildRows()
+
+        AlertDialog.Builder(this)
+            .setTitle(getStr("Редактировать вкладки", "Sekmeleri Düzenle", "Edit Tabs", "Vərəqləri redaktə et"))
+            .setView(scroll)
+            .setPositiveButton(getStr("Готово", "Tamam", "Done", "Hazırdır")) { _, _ ->
+                val finalTabs = orderedAll.filter { it in selected }.take(SettingsManager.MAX_TABS)
+                settings.saveSelectedTabsOrder(finalTabs)
+                if (settings.tabsModeEnabled) {
+                    preSettingsMode = finalTabs.firstOrNull() ?: "FAVORITES"
+                }
+                rebuildTabBar()
+                invalidateOptionsMenu()
+            }
+            .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et"), null)
+            .show()
+    }
+
+    private fun refreshScheduledRecordingsList() {
+        displayedSchedules = settings.loadRecordingSchedules()
+        val addLabel = getStr("+ Добавить расписание записи", "+ Kayıt Planı Ekle", "+ Add Scheduled Recording", "+ Planlı yazılış əlavə et")
+        val sdf = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+        val items = mutableListOf(addLabel)
+        for (s in displayedSchedules) {
+            val statusStr = if (s.enabled) getStr("Вкл", "Açık", "On", "Aktiv") else getStr("Выкл", "Kapalı", "Off", "Bağlı")
+            val repeatStr = if (s.repeatMode == "daily") getStr("Ежедневно", "Her gün", "Daily", "Hər gün") else getStr("Один раз", "Bir kez", "Once", "Bir dəfə")
+            val soundStr = if (s.withSound) getStr("со звуком", "sesli", "with audio", "səsli") else getStr("тихо", "sessiz", "silent", "səssiz")
+            val timeStr = sdf.format(Date(s.triggerTimeMillis))
+            items.add("${s.stationName} | $timeStr (${s.durationMinutes} ${getStr("мин", "dk", "min", "dəq")}) | $repeatStr, $soundStr [$statusStr]")
+        }
+        updateList(items)
+    }
+
+    private fun showScheduleActionDialog(sch: RecordingSchedule) {
+        val toggleTitle = if (sch.enabled) {
+            getStr("Выключить расписание", "Planı devre dışı bırak", "Disable schedule", "Planı söndür")
+        } else {
+            getStr("Включить расписание", "Planı etkinleştir", "Enable schedule", "Planı aktiv et")
+        }
+        val deleteTitle = getStr("Удалить", "Sil", "Delete", "Sil")
+        val options = arrayOf(toggleTitle, deleteTitle)
+        AlertDialog.Builder(this)
+            .setTitle(sch.stationName)
+            .setItems(options) { _, which ->
+                val list = settings.loadRecordingSchedules()
+                val idx = list.indexOfFirst { it.id == sch.id }
+                if (idx == -1) return@setItems
+                if (which == 0) {
+                    val nowEnabled = !list[idx].enabled
+                    var triggerTime = list[idx].triggerTimeMillis
+                    if (nowEnabled && triggerTime <= System.currentTimeMillis()) {
+                        triggerTime = RecordingScheduler.computeNextDailyTrigger(triggerTime)
+                    }
+                    val updated = list[idx].copy(enabled = nowEnabled, triggerTimeMillis = triggerTime)
+                    list[idx] = updated
+                    settings.saveRecordingSchedules(list)
+                    if (nowEnabled) RecordingScheduler.scheduleAlarm(this, updated) else RecordingScheduler.cancelAlarm(this, updated.id)
+                } else {
+                    RecordingScheduler.cancelAlarm(this, list[idx].id)
+                    list.removeAt(idx)
+                    settings.saveRecordingSchedules(list)
+                }
+                refreshScheduledRecordingsList()
+            }
+            .setNegativeButton(getStr("Закрыть", "Kapat", "Close", "Bağla"), null)
+            .show()
+    }
+
+    private fun showAddScheduleDialog() {
+        val candidates = ArrayList<Station>()
+        if (currentStationIndex != -1 && currentPlaylist.isNotEmpty()) {
+            candidates.add(currentPlaylist[currentStationIndex])
+        }
+        for (s in favorites) {
+            if (candidates.none { it.url == s.url }) candidates.add(s)
+        }
+        for (s in allLoadedCustomStations) {
+            if (candidates.none { it.url == s.url }) candidates.add(s)
+        }
+        for (s in settings.loadStationHistory()) {
+            if (candidates.none { it.url == s.url }) candidates.add(s)
+        }
+
+        if (candidates.isEmpty()) {
+            val emptyMsg = when (currentLang) {
+                "tr" -> "Önce bir istasyon çalın veya favorilere / kullanıcı istasyonlarına ekleyin"
+                "en" -> "Please play a station or add one to Favorites or Custom Stations first"
+                "az" -> "Əvvəlcə bir stansiya oxudun və ya Sevimlilərə / İstifadəçi stansiyalarına əlavə edin"
+                else -> "Сначала включите радиостанцию или добавьте её в Избранное / Пользовательские"
+            }
+            Toast.makeText(this, emptyMsg, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        var selectedStation = candidates[0]
+        val cal = Calendar.getInstance().apply { add(Calendar.MINUTE, 5) }
+        var durationMins = 30
+        var repeatMode = "once"
+        var withSound = false
+        var postAction = "keep"
+
+        val scroll = ScrollView(this)
+        val dlgLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(20), dpToPx(12), dpToPx(20), dpToPx(12))
+        }
+        scroll.addView(dlgLayout)
+
+        val sdf = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+
+        val btnStation = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Станция: ", "İstasyon: ", "Station: ", "Stansiya: ") + selectedStation.name
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                val names = candidates.map { it.name }.toTypedArray()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getStr("Выберите станцию", "İstasyon seçin", "Select station", "Stansiya seçin"))
+                    .setItems(names) { _, w ->
+                        selectedStation = candidates[w]
+                        text = getStr("Станция: ", "İstasyon: ", "Station: ", "Stansiya: ") + selectedStation.name
+                    }
+                    .show()
+            }
+        }
+        dlgLayout.addView(btnStation)
+
+        val btnDateTime = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Начало: ", "Başlangıç: ", "Start: ", "Başlama: ") + sdf.format(cal.time)
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                DatePickerDialog(this@MainActivity, { _, y, m, d ->
+                    cal.set(Calendar.YEAR, y)
+                    cal.set(Calendar.MONTH, m)
+                    cal.set(Calendar.DAY_OF_MONTH, d)
+                    TimePickerDialog(this@MainActivity, { _, hh, mm ->
+                        cal.set(Calendar.HOUR_OF_DAY, hh)
+                        cal.set(Calendar.MINUTE, mm)
+                        cal.set(Calendar.SECOND, 0)
+                        text = getStr("Начало: ", "Başlangıç: ", "Start: ", "Başlama: ") + sdf.format(cal.time)
+                    }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+            }
+        }
+        dlgLayout.addView(btnDateTime)
+
+        val durValues = intArrayOf(15, 30, 60, 90, 120, 180)
+        val minUnit = getStr("мин", "dk", "min", "dəq")
+        val btnDuration = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Длительность: ", "Süre: ", "Duration: ", "Müddət: ") + "$durationMins $minUnit"
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                val labels = durValues.map { "$it $minUnit" }.toTypedArray()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getStr("Длительность записи", "Kayıt süresi", "Recording duration", "Yazılış müddəti"))
+                    .setItems(labels) { _, w ->
+                        durationMins = durValues[w]
+                        text = getStr("Длительность: ", "Süre: ", "Duration: ", "Müddət: ") + "$durationMins $minUnit"
+                    }
+                    .show()
+            }
+        }
+        dlgLayout.addView(btnDuration)
+
+        val repeatNames = arrayOf(
+            getStr("Один раз", "Bir kez", "Once", "Bir dəfə"),
+            getStr("Каждый день", "Her gün", "Daily", "Hər gün")
+        )
+        val repeatVals = arrayOf("once", "daily")
+        val btnRepeat = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Повтор: ", "Tekrar: ", "Repeat: ", "Təkrar: ") + repeatNames[0]
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getStr("Повтор", "Tekrar", "Repeat", "Təkrar"))
+                    .setItems(repeatNames) { _, w ->
+                        repeatMode = repeatVals[w]
+                        text = getStr("Повтор: ", "Tekrar: ", "Repeat: ", "Təkrar: ") + repeatNames[w]
+                    }
+                    .show()
+            }
+        }
+        dlgLayout.addView(btnRepeat)
+
+        val modeNames = arrayOf(
+            getStr("Тихая запись (без звука)", "Sessiz kayıt (arkaplanda)", "Silent recording (muted)", "Səssiz yazılış (arxa planda)"),
+            getStr("Запись со звуком", "Sesli kayıt (oynatarak)", "Record with audio", "Səsli yazılış (oxutma ilə)")
+        )
+        val btnSoundMode = Button(this).apply {
+            isAllCaps = false
+            text = getStr("Режим: ", "Mod: ", "Mode: ", "Rejim: ") + modeNames[0]
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getStr("Режим записи", "Kayıt modu", "Recording mode", "Yazılış rejimi"))
+                    .setItems(modeNames) { _, w ->
+                        withSound = (w == 1)
+                        text = getStr("Режим: ", "Mod: ", "Mode: ", "Rejim: ") + modeNames[w]
+                    }
+                    .show()
+            }
+        }
+        dlgLayout.addView(btnSoundMode)
+
+        val postNames = arrayOf(
+            getStr("Ничего не делать", "Hiçbir şey yapma", "Do nothing", "Heç nə etmə"),
+            getStr("Остановить воспроизведение", "Oynatmayı durdur", "Stop playback", "Oxutmanı dayandır"),
+            getStr("Закрыть программу", "Uygulamayı kapat", "Close app", "Proqramı bağla")
+        )
+        val postVals = arrayOf("keep", "stop_playback", "close_app")
+        val btnPostAction = Button(this).apply {
+            isAllCaps = false
+            text = getStr("После записи: ", "Kayıt sonrası: ", "After recording: ", "Yazılışdan sonra: ") + postNames[0]
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getStr("После окончания записи", "Kayıt bittikten sonra", "After recording finishes", "Yazılış bitdikdən sonra"))
+                    .setItems(postNames) { _, w ->
+                        postAction = postVals[w]
+                        text = getStr("После записи: ", "Kayıt sonrası: ", "After recording: ", "Yazılışdan sonra: ") + postNames[w]
+                    }
+                    .show()
+            }
+        }
+        dlgLayout.addView(btnPostAction)
+
+        AlertDialog.Builder(this)
+            .setTitle(getStr("Новое расписание записи", "Yeni Kayıt Planı", "New Scheduled Recording", "Yeni planlı yazılış"))
+            .setView(scroll)
+            .setPositiveButton(getStr("Сохранить", "Kaydet", "Save", "Saxla")) { _, _ ->
+                if (cal.timeInMillis <= System.currentTimeMillis()) {
+                    if (repeatMode == "daily") {
+                        cal.add(Calendar.DAY_OF_YEAR, 1)
+                    } else {
+                        val pastMsg = getStr("Выберите время в будущем", "İleri bir tarih ve saat seçin", "Please select a future time", "Gələcək tarix və vaxt seçin")
+                        Toast.makeText(this, pastMsg, Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                }
+                val newSchedule = RecordingSchedule(
+                    id = System.currentTimeMillis(),
+                    stationName = selectedStation.name,
+                    stationUrl = selectedStation.url,
+                    stationCountry = selectedStation.country,
+                    triggerTimeMillis = cal.timeInMillis,
+                    durationMinutes = durationMins,
+                    repeatMode = repeatMode,
+                    withSound = withSound,
+                    postAction = postAction,
+                    enabled = true
+                )
+                val list = settings.loadRecordingSchedules()
+                list.add(0, newSchedule)
+                settings.saveRecordingSchedules(list)
+                RecordingScheduler.scheduleAlarm(this, newSchedule)
+                refreshScheduledRecordingsList()
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !RecordingScheduler.canScheduleExact(this)) {
+                    val permMsg = when (currentLang) {
+                        "tr" -> "Tam zamanında kayıt için lütfen 'Alarmlar ve hatırlatıcılar' iznini verin."
+                        "en" -> "For exact-time recording, please grant the 'Alarms & reminders' permission."
+                        "az" -> "Dəqiq vaxtda yazılış üçün 'Zəngli saatlar və xatırladıcılar' icazəsini verin."
+                        else -> "Для точного запуска записи по расписанию разрешите доступ «Будильники и напоминания»."
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle(getStr("Разрешение на расписание", "Planlama İzni", "Schedule Permission", "Cədvəl icazəsi"))
+                        .setMessage(permMsg)
+                        .setPositiveButton(getStr("Разрешить", "İzin Ver", "Allow", "İcazə ver")) { _, _ ->
+                            try {
+                                val intent = Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                                startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                        .setNegativeButton(getStr("Позже", "Daha Sonra", "Later", "Sonra"), null)
+                        .show()
+                }
+            }
+            .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et"), null)
+            .show()
     }
     
     
@@ -3139,7 +3843,6 @@ private fun showSearchDialog() {
             AlertDialog.Builder(this).setTitle(getStr("Внимание", "Uyarı"))
                 .setMessage(getStr("Идет запись радио. Остановить и выйти?", "Radyo kaydı devam ediyor. Durdurup çıkılsın mı?"))
                 .setPositiveButton(getStr("Выйти", "Çıkış")) { _, _ ->
-                    isRecording = false
                     val stopIntent = Intent(this, PlaybackService::class.java).apply { action = "STOP_SERVICE" }
                     startService(stopIntent)
                     finishAffinity()
@@ -3177,7 +3880,6 @@ private fun showSearchDialog() {
     override fun onDestroy() {
         autoSwitchHandler.removeCallbacksAndMessages(null)
         unregisterReceiver(playbackReceiver)
-        isRecording = false
         super.onDestroy()
     }
 }

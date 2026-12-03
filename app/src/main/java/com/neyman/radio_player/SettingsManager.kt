@@ -84,6 +84,10 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("logging_enabled", false)
         set(value) = prefs.edit().putBoolean("logging_enabled", value).apply()
 
+    var tabsModeEnabled: Boolean
+        get() = prefs.getBoolean("tabs_mode_enabled", false)
+        set(value) = prefs.edit().putBoolean("tabs_mode_enabled", value).apply()
+
     var eqEnabled: Boolean
         get() = prefs.getBoolean("eq_enabled", false)
         set(value) = prefs.edit().putBoolean("eq_enabled", value).apply()
@@ -314,7 +318,68 @@ class SettingsManager(context: Context) {
         prefs.edit().remove("station_history_json").apply()
     }
 
+    fun loadSelectedTabsOrder(): ArrayList<String> {
+        val list = ArrayList<String>()
+        val jsonStr = prefs.getString("selected_tabs_json", null)
+        if (jsonStr != null) {
+            try {
+                val arr = JSONArray(jsonStr)
+                for (i in 0 until arr.length()) {
+                    val id = arr.optString(i, "")
+                    if (id in ALL_TAB_IDS && id !in list) {
+                        list.add(id)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        if (list.isEmpty()) {
+            list.addAll(DEFAULT_TABS)
+        }
+        return ArrayList(list.take(MAX_TABS))
+    }
+
+    fun saveSelectedTabsOrder(tabs: List<String>) {
+        val arr = JSONArray()
+        for (id in tabs.filter { it in ALL_TAB_IDS }.distinct().take(MAX_TABS)) {
+            arr.put(id)
+        }
+        prefs.edit().putString("selected_tabs_json", arr.toString()).apply()
+    }
+
+    fun loadRecordingSchedules(): ArrayList<RecordingSchedule> {
+        val list = ArrayList<RecordingSchedule>()
+        val jsonStr = prefs.getString("recording_schedules_json", null) ?: return list
+        try {
+            val arr = JSONArray(jsonStr)
+            for (i in 0 until arr.length()) {
+                list.add(RecordingSchedule.fromJson(arr.getJSONObject(i)))
+            }
+        } catch (_: Exception) {}
+        return list
+    }
+
+    fun saveRecordingSchedules(schedules: List<RecordingSchedule>) {
+        val arr = JSONArray()
+        for (s in schedules) {
+            arr.put(s.toJson())
+        }
+        prefs.edit().putString("recording_schedules_json", arr.toString()).apply()
+    }
+
     companion object {
         val PRESET_NAMES = arrayOf("flat", "bass_boost", "rock", "pop", "jazz", "classical", "vocal", "electronic", "custom")
+        const val MAX_TABS = 5
+        val DEFAULT_TABS = listOf("FAVORITES", "COUNTRIES", "GENRES", "TOP_STATIONS", "SEARCH")
+        val ALL_TAB_IDS = listOf(
+            "SEARCH",
+            "COUNTRIES",
+            "GENRES",
+            "TOP_STATIONS",
+            "FAVORITES",
+            "CUSTOM_STATIONS",
+            "RECENT_STATIONS",
+            "TRACK_HISTORY",
+            "SCHEDULED_RECORDINGS"
+        )
     }
 }
