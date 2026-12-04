@@ -933,7 +933,7 @@ class PlaybackService : Service() {
             val settings = SettingsManager(this@PlaybackService)
             try {
                 val resolvedUrl = resolveStreamUrl(url)
-                val (upstreamConn, _) = openUpstreamConnection(resolvedUrl, wantIcy = false, rangeHeader = null)
+                val (upstreamConn, _) = openUpstreamConnection(resolvedUrl, wantIcyMeta = false, rangeHeader = null)
                 conn = upstreamConn
                 input = BufferedInputStream(conn.inputStream, 8192)
 
