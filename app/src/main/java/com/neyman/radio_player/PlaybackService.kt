@@ -967,16 +967,15 @@ class PlaybackService : Service() {
                     out = FileOutputStream(File(rootDir, fileName))
                 }
 
-                if (out == null) {
-                    throw IllegalStateException("Cannot create output file")
-                }
+                val safeInput = input ?: throw IllegalStateException("Cannot open input stream")
+                val safeOut = out ?: throw IllegalStateException("Cannot create output file")
 
                 val buffer = ByteArray(8192)
                 var bytesRead: Int
-                while (isRecording && input.read(buffer).also { bytesRead = it } != -1) {
-                    out.write(buffer, 0, bytesRead)
+                while (isRecording && safeInput.read(buffer).also { bytesRead = it } != -1) {
+                    safeOut.write(buffer, 0, bytesRead)
                 }
-                out.flush()
+                safeOut.flush()
             } catch (e: Exception) {
                 AppLogger.log(this@PlaybackService, "PlaybackService", "Recording error: ${e.message}")
                 if (isRecording) {
@@ -986,13 +985,15 @@ class PlaybackService : Service() {
                 try { out?.close() } catch (_: Exception) {}
                 try { input?.close() } catch (_: Exception) {}
                 try { conn?.disconnect() } catch (_: Exception) {}
-                if (mediaUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    try {
-                        val doneValues = ContentValues().apply {
-                            put(MediaStore.MediaColumns.IS_PENDING, 0)
-                        }
-                        contentResolver.update(mediaUri, doneValues, null, null)
-                    } catch (_: Exception) {}
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    mediaUri?.let { mUri ->
+                        try {
+                            val doneValues = ContentValues().apply {
+                                put(MediaStore.MediaColumns.IS_PENDING, 0)
+                            }
+                            contentResolver.update(mUri, doneValues, null, null)
+                        } catch (_: Exception) {}
+                    }
                 }
                 val wasRecording = isRecording
                 isRecording = false
