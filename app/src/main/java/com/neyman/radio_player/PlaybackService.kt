@@ -971,7 +971,7 @@ class PlaybackService : Service() {
                 val safeOut = out ?: throw IllegalStateException("Cannot create output file")
 
                 val buffer = ByteArray(8192)
-                var bytesRead: Int
+                var bytesRead = 0
                 while (isRecording && safeInput.read(buffer).also { bytesRead = it } != -1) {
                     safeOut.write(buffer, 0, bytesRead)
                 }
