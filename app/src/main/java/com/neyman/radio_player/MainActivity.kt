@@ -17,7 +17,6 @@ import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.*
 import android.provider.DocumentsContract
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Menu
@@ -74,7 +73,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabBarScroll: HorizontalScrollView
     private lateinit var tabBarLayout: LinearLayout
     private lateinit var btnInlineSearch: Button
-    private lateinit var tabGestureDetector: GestureDetector
+    private var swipeStartX = 0f
+    private var swipeStartY = 0f
+    private var swipeStartTime = 0L
     private lateinit var listView: ListView
     private lateinit var settingsScroll: ScrollView
     private lateinit var listAdapter: ArrayAdapter<String>
@@ -780,25 +781,6 @@ class MainActivity : AppCompatActivity() {
         mainLayout.addView(settingsScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         mainLayout.addView(miniPlayerLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        tabGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (!settings.tabsModeEnabled || currentMode == "SETTINGS" || e1 == null) return false
-                val dx = e2.x - e1.x
-                val dy = e2.y - e1.y
-                if (kotlin.math.abs(dx) > dpToPx(70) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.8f && kotlin.math.abs(velocityX) > 150f) {
-                    // Ignore swipe started inside horizontal tab bar itself
-                    val loc = IntArray(2)
-                    tabBarScroll.getLocationOnScreen(loc)
-                    if (e1.rawY >= loc[1] && e1.rawY <= loc[1] + tabBarScroll.height) {
-                        return false
-                    }
-                    if (dx < 0) moveTab(1) else moveTab(-1)
-                    return true
-                }
-                return false
-            }
-        })
-
         setContentView(mainLayout)
         rebuildTabBar()
         updateUIForMode()
@@ -887,8 +869,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (::tabGestureDetector.isInitialized && settings.tabsModeEnabled && currentMode != "SETTINGS") {
-            tabGestureDetector.onTouchEvent(ev)
+        if (::settings.isInitialized && settings.tabsModeEnabled && currentMode != "SETTINGS") {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    swipeStartX = ev.rawX
+                    swipeStartY = ev.rawY
+                    swipeStartTime = System.currentTimeMillis()
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = ev.rawX - swipeStartX
+                    val dy = ev.rawY - swipeStartY
+                    val dt = System.currentTimeMillis() - swipeStartTime
+                    if (dt < 600 && kotlin.math.abs(dx) > dpToPx(80) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 2.0f) {
+                        val loc = IntArray(2)
+                        tabBarScroll.getLocationOnScreen(loc)
+                        if (swipeStartY < loc[1] || swipeStartY > loc[1] + tabBarScroll.height) {
+                            if (dx < 0) moveTab(1) else moveTab(-1)
+                        }
+                    }
+                }
+            }
         }
         return super.dispatchTouchEvent(ev)
     }
