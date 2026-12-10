@@ -45,32 +45,40 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v2.12
-        name: "Radio Player v2.12"
+        tag_name: v2.13
+        name: "Radio Player v2.13"
         body: |
           [lang:ru]
-          ### Что нового в версии 2.12:
-          - Запланированная запись радио: выбор станции, даты и времени старта, длительности, повтора (разово или ежедневно), режима (тихо в фоне или со звуком) и действия после записи (оставить как есть, остановить воспроизведение или закрыть программу). Запись перенесена в фоновый сервис `PlaybackService` для надёжной работы при выключенном экране
-          - Экспериментальный режим вкладок («Использовать вкладки» в Настройках): до 5 настраиваемых вкладок («Редактировать вкладки» с выбором и изменением порядка), автоматический перенос остальных разделов в верхнее меню и переключение вкладок горизонтальными свайпами влево/вправо
-          - Обновлена справка и раздел «О программе» (версия 2.12, сборка 23)
+          ### Что нового в версии 2.13:
+          - Добавлены 13 новых жанров (всего 83 жанра): adult contemporary, chillout, classic hits, classic rock, community radio, deep house, easy listening, hard rock, lofi, public radio, retro, soundtrack, trance
+          - Перевод названий стран (233+) и жанров (83) на русский, турецкий, азербайджанский и английский языки: новая настройка «Переводить названия стран и жанров на язык интерфейса» (по умолчанию выключена)
+          - Надёжность потоков: предварительное разрешение HTTP-редиректов (включая StreamTheWorld и CDN) и повторная попытка при сбое или таймауте; фильтрация нерабочих станций (`hidebroken=true`) при загрузке стран, жанров и поисков
+          - Выравнивание громкости (компрессор/лимитер в реальном времени, по умолчанию выключено)
+          - Разделение записи эфира по трекам при смене метаданных потока с защитой от дубликатов (включается в Настройках, по умолчанию выключено)
 
           [lang:tr]
-          ### Sürüm 2.12 yenilikleri:
-          - Planlı radyo kaydı: istasyon, başlangıç tarih/saat, süre, tekrar (bir kez veya her gün), mod (arkaplanda sessiz veya sesli) ve kayıt sonrası eylem (hiçbir şey yapma, oynatmayı durdur veya programı kapat) seçimi. Ekran kapalıyken kesintisiz kayıt için kayıt motoru arka plan servisine (`PlaybackService`) taşındı
-          - Deneysel sekmeler modu (Ayarlar'da «Sekmeleri kullan»): en fazla 5 özelleştirilebilir sekme («Sekmeleri düzenle» ile seçim ve sıralama), kalan öğelerin otomatik olarak üst menüye taşınması ve yatay kaydırma hareketleriyle sekmeler arası geçiş
-          - Kılavuz ve Hakkında bölümü güncellendi (2.12, Yapı 23)
+          ### Sürüm 2.13 yenilikleri:
+          - 13 yeni müzik türü eklendi (toplam 83 tür): adult contemporary, chillout, classic hits, classic rock, community radio, deep house, easy listening, hard rock, lofi, public radio, retro, soundtrack, trance
+          - 233+ ülke ve 83 tür adı için Türkçe, Rusça, Azerbaycanca ve İngilizce çeviri: Ayarlar'da «Ülke ve tür adlarını arayüz diline çevir» seçeneği (varsayılan olarak kapalı)
+          - Yayın kararlılığı: HTTP yönlendirmelerini (StreamTheWorld ve CDN dahil) önceden çözme ve zaman aşımında otomatik yeniden deneme; ülke, tür ve aramalarda `hidebroken=true` desteği
+          - Ses seviyesi dengeleme (gerçek zamanlı kompresör/sınırlayıcı, varsayılan olarak kapalı)
+          - Meta veri değiştiğinde yayını parçalara bölerek kaydetme ve yinelenen başlık koruması (varsayılan olarak kapalı)
 
           [lang:en]
-          ### What's new in v2.12:
-          - Scheduled radio recording: pick a station, start date & time, duration, repeat schedule (once or daily), recording mode (silent background or with audio), and post-recording action (do nothing, stop playback, or close app). Moved recording engine into background service `PlaybackService` for reliable recording even with screen off
-          - Experimental Tabs mode ("Use tabs" in Settings): up to 5 customizable pinned tabs ("Edit tabs" with toggle & reorder), automatic fallback of unselected items into the top menu, and horizontal swipe gestures between tabs
-          - Updated User Guide and About (v2.12, Build 23)
+          ### What's new in v2.13:
+          - Added 13 new genres (83 genres total): adult contemporary, chillout, classic hits, classic rock, community radio, deep house, easy listening, hard rock, lofi, public radio, retro, soundtrack, trance
+          - Translated 233+ countries and 83 genres (RU, TR, AZ, EN): new Settings toggle "Translate country and genre names" (off by default)
+          - Stream reliability: HTTP redirect pre-resolution (StreamTheWorld / CDN) with retry on timeout/failure, plus `hidebroken=true` filtering for countries, genres, and station lists
+          - Volume normalization (real-time compressor/limiter, off by default)
+          - Split stream recording into separate track files on metadata changes with duplicate-title protection (off by default)
 
           [lang:az]
-          ### 2.12 versiyasındakı yeniliklər:
-          - Planlı radio yazılışı: stansiya, başlama tarixi və saatı, müddət, təkrar (bir dəfə və ya hər gün), rejim (arxa planda səssiz və ya səsli) və yazılışdan sonrakı əməliyyat (heç nə etmə, oxutmanı dayandır və ya proqramı bağla) seçimi
-          - Eksperimental vərəqlər rejimi (Ayarlarda «Vərəqlərdən istifadə et»): 5-ə qədər fərdiləşdirilə bilən vərəq («Vərəqləri redaktə et»), seçilməyən bölmələrin avtomatik yuxarı menyuya köçürülməsi və üfüqi sürüşdürmə ilə vərəqlər arası keçid
-          - Bələdçi və «Proqram haqqında» bölməsi yeniləndi (2.12, Quruluş 23)
+          ### 2.13 versiyasındakı yeniliklər:
+          - 13 yeni janr əlavə edildi (cəmi 83 janr): adult contemporary, chillout, classic hits, classic rock, community radio, deep house, easy listening, hard rock, lofi, public radio, retro, soundtrack, trance
+          - 233+ ölkə və 83 janr adının Azərbaycan, rus, türk və ingilis dillərinə tərcüməsi: Ayarlarda «Ölkə və janr adlarını interfeys dilinə tərcümə et» seçimi (standart olaraq bağlıdır)
+          - Axın sabitliyi: HTTP yönləndirmələrinin əvvəlcədən həlli (StreamTheWorld və CDN daxil), vaxt aşımında təkrar cəhd və `hidebroken=true` filtrasiyası
+          - Səs səviyyəsini tarazlaşdırma (real vaxt kompressor/limiter, standart olaraq bağlıdır)
+          - Metadata dəyişdikdə yazılışı treklərə bölmə və təkrarlanan başlıqlardan qorunma (standart olaraq bağlıdır)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

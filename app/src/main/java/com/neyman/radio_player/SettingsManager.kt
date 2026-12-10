@@ -88,6 +88,18 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("tabs_mode_enabled", false)
         set(value) = prefs.edit().putBoolean("tabs_mode_enabled", value).apply()
 
+    var translateCatalogNames: Boolean
+        get() = prefs.getBoolean("translate_catalog_names", false)
+        set(value) = prefs.edit().putBoolean("translate_catalog_names", value).apply()
+
+    var volumeNormalization: Boolean
+        get() = prefs.getBoolean("volume_normalization", false)
+        set(value) = prefs.edit().putBoolean("volume_normalization", value).apply()
+
+    var splitRecordingByTracks: Boolean
+        get() = prefs.getBoolean("split_recording_by_tracks", false)
+        set(value) = prefs.edit().putBoolean("split_recording_by_tracks", value).apply()
+
     var eqEnabled: Boolean
         get() = prefs.getBoolean("eq_enabled", false)
         set(value) = prefs.edit().putBoolean("eq_enabled", value).apply()

@@ -86,6 +86,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var countrySearchEdit: EditText
     private lateinit var countrySearchLayout: LinearLayout
     private var allCountries = ArrayList<String>()
+    private var allCountriesRaw = ArrayList<String>()
+    private var countriesRaw = ArrayList<String>()
+    private var genresRaw = ArrayList<String>()
     private var allLoadedStations = ArrayList<Station>()
     private var displayedSchedules = ArrayList<RecordingSchedule>()
     private var m3uImportTarget = "CUSTOM"
@@ -139,11 +142,12 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val MAIN_GENRES = listOf(
-        "60s", "70s", "80s", "90s", "2000s", "acoustic", "adult", "alternative", "ambient",
-        "blues", "classical", "country", "dance", "disco", "electronic", "folk", "funk",
-        "gospel", "hip hop", "hits", "house", "indie", "jazz", "latin", "lounge", "love",
-        "metal", "oldies", "pop", "punk", "rap", "reggae", "rnb", "rock", "soul", "techno",
-        "top 40", "african", "arabic", "asian", "bollywood", "christian", "christmas",
+        "60s", "70s", "80s", "90s", "2000s", "acoustic", "adult", "adult contemporary", "alternative", "ambient",
+        "blues", "chillout", "classic hits", "classic rock", "classical", "community radio", "country",
+        "dance", "deep house", "disco", "easy listening", "electronic", "folk", "funk",
+        "gospel", "hard rock", "hip hop", "hits", "house", "indie", "jazz", "latin", "lofi", "lounge", "love",
+        "metal", "oldies", "pop", "public radio", "punk", "rap", "reggae", "retro", "rnb", "rock", "soul",
+        "soundtrack", "techno", "top 40", "trance", "african", "arabic", "asian", "bollywood", "christian", "christmas",
         "contemporary", "instrumental", "irish", "islamic", "japanese", "jewish", "korean",
         "meditation", "minimal", "nature", "news", "opera", "polish", "portuguese", "russian",
         "salsa", "smooth jazz", "spanish", "sports", "swing", "talk", "tango", "tropical",
@@ -795,8 +799,14 @@ class MainActivity : AppCompatActivity() {
 
         listView.setOnItemClickListener { _, _, position, _ ->
             when (currentMode) {
-                "COUNTRIES" -> loadStationsByCountry(countries[position].split(" (")[0])
-                "GENRES" -> loadStationsByGenre(genres[position].split(" (")[0])
+                "COUNTRIES" -> {
+                    val rawCountry = if (position in countriesRaw.indices) countriesRaw[position] else countries[position]
+                    loadStationsByCountry(rawCountry.substringBefore(" ("))
+                }
+                "GENRES" -> {
+                    val rawGenre = if (position in genresRaw.indices) genresRaw[position] else genres[position]
+                    loadStationsByGenre(rawGenre.substringBefore(" ("))
+                }
                 "FAVORITES" -> playStation(position, favorites)
                 "CUSTOM_STATIONS" -> playStation(position, customStations)
                 "RECENT_STATIONS" -> playStation(position, recentStations)
@@ -818,13 +828,14 @@ class MainActivity : AppCompatActivity() {
         listView.setOnItemLongClickListener { _, _, position, _ ->
             if (currentMode == "COUNTRIES") {
                 if (position in countries.indices) {
-                    val countryRaw = countries[position]
-                    val countryName = countryRaw.split(" (")[0]
+                    val rawEntry = if (position in countriesRaw.indices) countriesRaw[position] else countries[position]
+                    val countryName = rawEntry.substringBefore(" (")
+                    val displayName = countries[position].substringBefore(" (")
                     val options = arrayOf(
                         getStr("Экспортировать станции страны в M3U", "Ülke istasyonlarını M3U olarak dışa aktar")
                     )
                     AlertDialog.Builder(this)
-                        .setTitle(countryName)
+                        .setTitle(displayName)
                         .setItems(options) { _, which ->
                             when (which) {
                                 0 -> exportCountryStationsToM3u(countryName)
@@ -999,9 +1010,11 @@ class MainActivity : AppCompatActivity() {
                     loadCountries()
                 } else {
                     countrySearchEdit.setText("")
-                    updateList(allCountries)
                     countries.clear()
                     countries.addAll(allCountries)
+                    countriesRaw.clear()
+                    countriesRaw.addAll(allCountriesRaw)
+                    updateList(countries)
                     listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi"))
                 }
             }
@@ -1249,7 +1262,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onBackPressed() {
         when (currentMode) {
-            "STATIONS_OF_COUNTRY" -> { currentMode = "COUNTRIES"; countrySearchEdit.setText(""); updateUIForMode(); countries.clear(); countries.addAll(allCountries); updateList(countries) }
+            "STATIONS_OF_COUNTRY" -> { currentMode = "COUNTRIES"; countrySearchEdit.setText(""); updateUIForMode(); countries.clear(); countries.addAll(allCountries); countriesRaw.clear(); countriesRaw.addAll(allCountriesRaw); updateList(countries) }
             "STATIONS_OF_GENRE" -> { currentMode = "GENRES"; updateUIForMode(); updateList(genres) }
             "SETTINGS" -> {
                 currentMode = if (settings.tabsModeEnabled && preSettingsMode == "MAIN_MENU") {
@@ -1588,6 +1601,40 @@ class MainActivity : AppCompatActivity() {
 
         addSwitchSetting(layout, getStr("Плавное нарастание и затухание звука", "Sesin yumuşak açılması ve kısılması"), settings.fadeInOutEnabled) {
             settings.fadeInOutEnabled = it
+        }
+
+        addSwitchSetting(
+            layout,
+            getStr("Выравнивание громкости (компрессор/лимитер)", "Ses seviyesi dengeleme (kompresör/sınırlayıcı)", "Volume normalization (compressor/limiter)", "Səs səviyyəsini tarazlaşdırma (kompressor/limiter)"),
+            settings.volumeNormalization
+        ) { isChecked ->
+            settings.volumeNormalization = isChecked
+            val eqIntent = Intent(this@MainActivity, PlaybackService::class.java).apply {
+                action = "UPDATE_EQ"
+            }
+            startService(eqIntent)
+        }
+
+        addSwitchSetting(
+            layout,
+            getStr("Разделять запись по трекам при смене метаданных", "Meta veri değiştiğinde kaydı parçalara böl", "Split recording by tracks on metadata change", "Metadata dəyişdikdə yazılışı treklərə böl"),
+            settings.splitRecordingByTracks
+        ) {
+            settings.splitRecordingByTracks = it
+        }
+
+        addSwitchSetting(
+            layout,
+            getStr("Переводить названия стран и жанров на язык интерфейса", "Ülke ve tür adlarını arayüz diline çevir", "Translate country and genre names", "Ölkə və janr adlarını interfeys dilinə tərcümə et"),
+            settings.translateCatalogNames
+        ) { isChecked ->
+            settings.translateCatalogNames = isChecked
+            countries.clear()
+            allCountries.clear()
+            allCountriesRaw.clear()
+            countriesRaw.clear()
+            genres.clear()
+            genresRaw.clear()
         }
 
         addSwitchSetting(layout, getStr("Автовоспроизведение при запуске", "Başlangıçta otomatik oynat"), settings.autoplayAtStart) {
@@ -3538,9 +3585,10 @@ private fun showSearchDialog() {
         thread {
             try {
                 val apiPath = if (isSearch) {
-                    "stations/search?name=${URLEncoder.encode(endpoint, "UTF-8")}&limit=100000"
+                    "stations/search?name=${URLEncoder.encode(endpoint, "UTF-8")}&hidebroken=true&limit=100000"
                 } else {
-                    "stations/$endpoint?limit=100000"
+                    val sep = if (endpoint.contains("?")) "&" else "?"
+                    "stations/$endpoint${sep}hidebroken=true&limit=100000"
                 }
                 
                 val res = fetchJsonWithFallback(apiPath)
@@ -3568,16 +3616,38 @@ private fun showSearchDialog() {
         }
     }
 
+    private fun formatCountryDisplay(rawEntry: String): String {
+        val rawName = rawEntry.substringBefore(" (")
+        val suffix = if (rawEntry.contains(" (")) " (" + rawEntry.substringAfter(" (") else ""
+        val disp = CatalogTranslations.translateCountry(rawName, currentLang, settings.translateCatalogNames)
+        return "$disp$suffix"
+    }
+
+    private fun formatGenreDisplay(rawEntry: String): String {
+        val rawName = rawEntry.substringBefore(" (")
+        val suffix = if (rawEntry.contains(" (")) " (" + rawEntry.substringAfter(" (") else ""
+        val disp = if (settings.translateCatalogNames) {
+            CatalogTranslations.translateGenre(rawName, currentLang, true)
+        } else {
+            rawName.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
+        }
+        return "$disp$suffix"
+    }
+
     private fun loadCountries() {
         stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
         if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             thread {
-                val list = RadioDatabaseManager.getCountries(this, settings.hideDuplicates)
-                countries.clear()
-                countries.addAll(list)
-                allCountries.clear()
-                allCountries.addAll(list)
+                val rawList = RadioDatabaseManager.getCountries(this, settings.hideDuplicates)
+                val pairs = rawList.map { raw -> Pair(formatCountryDisplay(raw), raw) }
+                    .sortedBy { it.first.lowercase(Locale.getDefault()) }
+                val dispList = pairs.map { it.first }
+                val sortedRaw = pairs.map { it.second }
                 runOnUiThread {
+                    countries.clear(); countries.addAll(dispList)
+                    allCountries.clear(); allCountries.addAll(dispList)
+                    countriesRaw.clear(); countriesRaw.addAll(sortedRaw)
+                    allCountriesRaw.clear(); allCountriesRaw.addAll(sortedRaw)
                     countrySearchEdit.setText("")
                     updateList(countries)
                     listView.announceForAccessibility(getStr("Загружено ${countries.size} стран из локальной базы", "Yerel veritabanından ${countries.size} ülke yüklendi", "Loaded ${countries.size} countries from local database", "Yerli bazadan ${countries.size} ölkə yükləndi"))
@@ -3587,11 +3657,21 @@ private fun showSearchDialog() {
         }
         thread {
             try {
-                val res = fetchJsonWithFallback("countries")
-                countries.clear()
-                for (i in 0 until res.length()) { val o = res.getJSONObject(i); if (o.optInt("stationcount") > 0) countries.add(o.optString("name") + " (" + o.optInt("stationcount") + ")") }
-                countries.sort(); allCountries.clear(); allCountries.addAll(countries)
+                val res = fetchJsonWithFallback("countries?hidebroken=true")
+                val rawList = ArrayList<String>()
+                for (i in 0 until res.length()) {
+                    val o = res.getJSONObject(i)
+                    if (o.optInt("stationcount") > 0) rawList.add(o.optString("name") + " (" + o.optInt("stationcount") + ")")
+                }
+                val pairs = rawList.map { raw -> Pair(formatCountryDisplay(raw), raw) }
+                    .sortedBy { it.first.lowercase(Locale.getDefault()) }
+                val dispList = pairs.map { it.first }
+                val sortedRaw = pairs.map { it.second }
                 runOnUiThread { 
+                    countries.clear(); countries.addAll(dispList)
+                    allCountries.clear(); allCountries.addAll(dispList)
+                    countriesRaw.clear(); countriesRaw.addAll(sortedRaw)
+                    allCountriesRaw.clear(); allCountriesRaw.addAll(sortedRaw)
                     countrySearchEdit.setText("")
                     updateList(countries) 
                     listView.announceForAccessibility(getStr("Загружено ${countries.size} стран", "${countries.size} ülke yüklendi", "Loaded ${countries.size} countries", "${countries.size} ölkə yükləndi"))
@@ -3604,10 +3684,13 @@ private fun showSearchDialog() {
         stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
         if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             thread {
-                val list = RadioDatabaseManager.getGenres(this, MAIN_GENRES)
+                val rawList = RadioDatabaseManager.getGenres(this, MAIN_GENRES)
+                val dispList = rawList.map { formatGenreDisplay(it) }
                 runOnUiThread {
+                    genresRaw.clear()
+                    genresRaw.addAll(rawList)
                     genres.clear()
-                    genres.addAll(list)
+                    genres.addAll(dispList)
                     updateList(genres)
                     listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров из локальной базы", "Yerel veritabanından ${genres.size} tür yüklendi", "Loaded ${genres.size} genres from local database", "Yerli bazadan ${genres.size} janr yükləndi"))
                 }
@@ -3615,13 +3698,15 @@ private fun showSearchDialog() {
             return
         }
         
+        genresRaw.clear()
+        genresRaw.addAll(MAIN_GENRES)
         genres.clear()
-        genres.addAll(MAIN_GENRES.map { it.replaceFirstChar { c -> if (c.isLowerCase()) c.titlecase(Locale.US) else c.toString() } })
+        genres.addAll(MAIN_GENRES.map { formatGenreDisplay(it) })
         updateList(genres)
         
         thread {
             try {
-                val res = fetchJsonWithFallback("tags")
+                val res = fetchJsonWithFallback("tags?hidebroken=true")
                 val tagCounts = HashMap<String, Int>()
                 for (i in 0 until res.length()) { 
                     val o = res.getJSONObject(i)
@@ -3629,20 +3714,20 @@ private fun showSearchDialog() {
                     tagCounts[name] = o.optInt("stationcount")
                 }
                 
-                val updatedGenres = ArrayList<String>()
+                val updatedRaw = ArrayList<String>()
+                val updatedDisp = ArrayList<String>()
                 for (genre in MAIN_GENRES) {
                     val count = tagCounts[genre] ?: 0
-                    val displayName = genre.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
-                    if (count > 0) {
-                        updatedGenres.add("$displayName ($count)")
-                    } else {
-                        updatedGenres.add(displayName)
-                    }
+                    val rawEntry = if (count > 0) "$genre ($count)" else genre
+                    updatedRaw.add(rawEntry)
+                    updatedDisp.add(formatGenreDisplay(rawEntry))
                 }
                 
                 runOnUiThread { 
+                    genresRaw.clear()
+                    genresRaw.addAll(updatedRaw)
                     genres.clear()
-                    genres.addAll(updatedGenres)
+                    genres.addAll(updatedDisp)
                     updateList(genres) 
                     listView.announceForAccessibility(getStr("Загружено ${genres.size} жанров", "${genres.size} tür yüklendi", "Loaded ${genres.size} genres", "${genres.size} janr yükləndi"))
                 }
@@ -3654,12 +3739,26 @@ private fun showSearchDialog() {
         if (query.isEmpty()) {
             countries.clear()
             countries.addAll(allCountries)
+            countriesRaw.clear()
+            countriesRaw.addAll(allCountriesRaw)
             updateList(countries)
         } else {
             val lowerQuery = query.lowercase(Locale.getDefault())
-            val filtered = allCountries.filter { it.lowercase(Locale.getDefault()).contains(lowerQuery) }
+            val filteredDisp = ArrayList<String>()
+            val filteredRaw = ArrayList<String>()
+            for (i in allCountries.indices) {
+                val disp = allCountries[i]
+                val raw = if (i in allCountriesRaw.indices) allCountriesRaw[i] else disp
+                if (disp.lowercase(Locale.getDefault()).contains(lowerQuery) ||
+                    raw.lowercase(Locale.getDefault()).contains(lowerQuery)) {
+                    filteredDisp.add(disp)
+                    filteredRaw.add(raw)
+                }
+            }
             countries.clear()
-            countries.addAll(filtered)
+            countries.addAll(filteredDisp)
+            countriesRaw.clear()
+            countriesRaw.addAll(filteredRaw)
             updateList(countries)
         }
     }

@@ -46,6 +46,8 @@ import java.net.Socket
 import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
@@ -101,6 +103,7 @@ class PlaybackService : Service() {
 
     private var streamHandle = 0
     private val eqFxHandles = IntArray(5)
+    private var compressorDspHandle = 0
     private val eqFrequencies = floatArrayOf(60f, 230f, 910f, 3600f, 14000f)
     private lateinit var mediaSession: MediaSessionCompat
     private var currentUrl: String = ""
@@ -798,7 +801,7 @@ class PlaybackService : Service() {
                         BASS.BASS_ChannelStop(streamHandle)
                         BASS.BASS_StreamFree(streamHandle)
                         streamHandle = 0
-                        eqFxHandles.fill(0)
+                        eqFxHandles.fill(0); compressorDspHandle = 0
                     }
                     isPlaying = false
                 }
@@ -870,7 +873,7 @@ class PlaybackService : Service() {
                     BASS.BASS_ChannelStop(streamHandle)
                     BASS.BASS_StreamFree(streamHandle)
                     streamHandle = 0
-                    eqFxHandles.fill(0)
+                    eqFxHandles.fill(0); compressorDspHandle = 0
                 }
                 isPlaying = false
             }
@@ -931,27 +934,23 @@ class PlaybackService : Service() {
             var out: OutputStream? = null
             var mediaUri: Uri? = null
             val settings = SettingsManager(this@PlaybackService)
-            try {
-                val resolvedUrl = resolveStreamUrl(url)
-                val (upstreamConn, _) = openUpstreamConnection(resolvedUrl, wantIcyMeta = false, rangeHeader = null)
-                conn = upstreamConn
-                input = BufferedInputStream(conn.inputStream, 8192)
+            val splitByTracks = settings.splitRecordingByTracks
 
-                val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                val safeName = stationName.replace(Regex("[^a-zA-Z0-9.-]"), "_")
-                val ext = settings.recFormat
-                val fileName = "Record_${safeName}_$timestamp$ext"
-                val mimeType = when (ext.lowercase(Locale.ROOT)) {
-                    ".aac" -> "audio/aac"
-                    ".flac" -> "audio/flac"
-                    else -> "audio/mpeg"
-                }
+            fun sanitizePart(raw: String, maxLen: Int = 55): String {
+                val cleaned = raw.trim()
+                    .replace(Regex("[\\\\/:*?\"<>|\\r\\n\\t]+"), "_")
+                    .replace(Regex("\\s+"), " ")
+                    .trim('_', ' ', '.')
+                return if (cleaned.length > maxLen) cleaned.substring(0, maxLen).trim() else cleaned
+            }
 
-                if (settings.recFolderUri.isNotEmpty()) {
+            fun openOutput(fileName: String, mimeType: String): Pair<OutputStream, Uri?> {
+                var createdUri: Uri? = null
+                val stream: OutputStream? = if (settings.recFolderUri.isNotEmpty()) {
                     val treeUri = Uri.parse(settings.recFolderUri)
                     val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
                     val newFileUri = DocumentsContract.createDocument(contentResolver, docUri, mimeType, fileName)
-                    out = newFileUri?.let { contentResolver.openOutputStream(it) }
+                    newFileUri?.let { contentResolver.openOutputStream(it) }
                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val values = ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
@@ -959,23 +958,144 @@ class PlaybackService : Service() {
                         put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/radio_player_recordings")
                         put(MediaStore.MediaColumns.IS_PENDING, 1)
                     }
-                    mediaUri = contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-                    out = mediaUri?.let { contentResolver.openOutputStream(it) }
+                    createdUri = contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+                    createdUri?.let { contentResolver.openOutputStream(it) }
                 } else {
                     val rootDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "radio_player_recordings")
                     if (!rootDir.exists()) rootDir.mkdirs()
-                    out = FileOutputStream(File(rootDir, fileName))
+                    FileOutputStream(File(rootDir, fileName))
                 }
+                val nonNull = stream ?: throw IllegalStateException("Cannot create output file: $fileName")
+                return Pair(nonNull, createdUri)
+            }
+
+            fun finalizeOutput(targetOut: OutputStream?, targetUri: Uri?) {
+                try { targetOut?.flush() } catch (_: Exception) {}
+                try { targetOut?.close() } catch (_: Exception) {}
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && targetUri != null) {
+                    try {
+                        val doneValues = ContentValues().apply {
+                            put(MediaStore.MediaColumns.IS_PENDING, 0)
+                        }
+                        contentResolver.update(targetUri, doneValues, null, null)
+                    } catch (_: Exception) {}
+                }
+            }
+
+            fun buildTrackFileName(safeStation: String, trackTitle: String, trackNum: Int, ext: String): String {
+                val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val safeTrack = sanitizePart(trackTitle)
+                return if (safeTrack.isNotEmpty()) {
+                    "Record_${safeStation}_${String.format(Locale.US, "%02d", trackNum)}_${safeTrack}_$timestamp$ext"
+                } else {
+                    "Record_${safeStation}_$timestamp$ext"
+                }
+            }
+
+            fun normalizeTitle(raw: String?): String {
+                if (raw.isNullOrBlank()) return ""
+                val t = raw.trim()
+                if (t == "-" || t.equals(stationName.trim(), ignoreCase = true)) return ""
+                return t
+            }
+
+            try {
+                val resolvedUrl = resolveStreamUrl(url)
+                val (upstreamConn, _) = openUpstreamConnection(resolvedUrl, wantIcyMeta = splitByTracks, rangeHeader = null)
+                conn = upstreamConn
+                input = BufferedInputStream(conn.inputStream, 8192)
+
+                val safeName = sanitizePart(stationName).ifEmpty { "Radio" }
+                val ext = settings.recFormat
+                val mimeType = when (ext.lowercase(Locale.ROOT)) {
+                    ".aac" -> "audio/aac"
+                    ".flac" -> "audio/flac"
+                    else -> "audio/mpeg"
+                }
+
+                var trackIndex = 1
+                var lastSavedTitle = if (splitByTracks) normalizeTitle(currentSongTitle) else ""
+                val initialFileName = if (splitByTracks && lastSavedTitle.isNotEmpty()) {
+                    buildTrackFileName(safeName, lastSavedTitle, trackIndex, ext)
+                } else {
+                    val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                    "Record_${safeName}_$timestamp$ext"
+                }
+
+                val opened = openOutput(initialFileName, mimeType)
+                out = opened.first
+                mediaUri = opened.second
 
                 val safeInput = input ?: throw IllegalStateException("Cannot open input stream")
-                val safeOut = out ?: throw IllegalStateException("Cannot create output file")
+                val metaInt = if (splitByTracks) conn.getHeaderFieldInt("icy-metaint", 0) else 0
+                var bytesInCurrentFile = 0L
 
-                val buffer = ByteArray(8192)
-                var bytesRead = 0
-                while (isRecording && safeInput.read(buffer).also { bytesRead = it } != -1) {
-                    safeOut.write(buffer, 0, bytesRead)
+                fun handleTrackChange(candidateRaw: String?) {
+                    val candidate = normalizeTitle(candidateRaw)
+                    if (candidate.isEmpty()) return
+                    // Duplicate-title guard: ignore if identical to active track
+                    if (candidate.equals(lastSavedTitle, ignoreCase = true)) return
+                    lastSavedTitle = candidate
+                    if (bytesInCurrentFile > 0L) {
+                        finalizeOutput(out, mediaUri)
+                        out = null
+                        mediaUri = null
+                        trackIndex++
+                        val nextName = buildTrackFileName(safeName, candidate, trackIndex, ext)
+                        val nextOpened = openOutput(nextName, mimeType)
+                        out = nextOpened.first
+                        mediaUri = nextOpened.second
+                        bytesInCurrentFile = 0L
+                        AppLogger.log(this@PlaybackService, "PlaybackService", "Split recording track #$trackIndex: $nextName")
+                    }
                 }
-                safeOut.flush()
+
+                if (splitByTracks && metaInt > 0) {
+                    val audioBuf = ByteArray(8192)
+                    var remainingUntilMeta = metaInt
+                    while (isRecording) {
+                        val toRead = minOf(audioBuf.size, remainingUntilMeta)
+                        val read = safeInput.read(audioBuf, 0, toRead)
+                        if (read == -1) break
+                        out?.write(audioBuf, 0, read)
+                        bytesInCurrentFile += read
+                        remainingUntilMeta -= read
+                        if (remainingUntilMeta == 0) {
+                            val lenByte = safeInput.read()
+                            if (lenByte == -1) break
+                            val metaLen = lenByte * 16
+                            if (metaLen > 0) {
+                                val metaBytes = ByteArray(metaLen)
+                                var offset = 0
+                                while (offset < metaLen) {
+                                    val r = safeInput.read(metaBytes, offset, metaLen - offset)
+                                    if (r == -1) break
+                                    offset += r
+                                }
+                                if (offset > 0) {
+                                    val metaStr = String(metaBytes, 0, offset, Charsets.UTF_8)
+                                    val m = Regex("StreamTitle='(.*?)';").find(metaStr)
+                                        ?: Regex("StreamTitle='([^']*)'").find(metaStr)
+                                    if (m != null) {
+                                        handleTrackChange(m.groupValues[1])
+                                    }
+                                }
+                            }
+                            remainingUntilMeta = metaInt
+                        }
+                    }
+                } else {
+                    val buffer = ByteArray(8192)
+                    var bytesRead = 0
+                    while (isRecording && safeInput.read(buffer).also { bytesRead = it } != -1) {
+                        if (splitByTracks) {
+                            handleTrackChange(currentSongTitle)
+                        }
+                        out?.write(buffer, 0, bytesRead)
+                        bytesInCurrentFile += bytesRead
+                    }
+                }
+                out?.flush()
             } catch (e: Exception) {
                 AppLogger.log(this@PlaybackService, "PlaybackService", "Recording error: ${e.message}")
                 if (isRecording) {
@@ -1031,7 +1151,7 @@ class PlaybackService : Service() {
                             BASS.BASS_ChannelStop(streamHandle)
                             BASS.BASS_StreamFree(streamHandle)
                             streamHandle = 0
-                            eqFxHandles.fill(0)
+                            eqFxHandles.fill(0); compressorDspHandle = 0
                         }
                         isPlaying = false
                     }
@@ -1098,18 +1218,30 @@ class PlaybackService : Service() {
         sendLocalBroadcast(intent)
     }
 
-    private fun resolveStreamUrl(url: String): String {
+    private fun resolveStreamUrl(url: String, followHttpRedirects: Boolean = true): String {
+        var current = url
         try {
-            val lowerUrl = url.lowercase()
+            val lowerInitial = current.lowercase(Locale.ROOT)
+            if (followHttpRedirects && !lowerInitial.contains(".m3u8")) {
+                try {
+                    val (conn, finalUrl) = openUpstreamConnection(current, wantIcyMeta = false, rangeHeader = null)
+                    conn.disconnect()
+                    if (finalUrl.isNotBlank() && finalUrl != current) {
+                        AppLogger.log(this, "PlaybackService", "Pre-resolved redirect: $current -> $finalUrl")
+                        current = finalUrl
+                    }
+                } catch (_: Exception) { }
+            }
+            val lowerUrl = current.lowercase(Locale.ROOT)
             // If URL points to a .pls or .m3u playlist, extract the actual stream URL
             if (lowerUrl.endsWith(".pls") || lowerUrl.contains(".pls?")) {
-                val (conn, _) = openUpstreamConnection(url, false, null)
+                val (conn, _) = openUpstreamConnection(current, false, null)
                 val text = conn.inputStream.bufferedReader().readText()
                 conn.disconnect()
                 val match = Regex("File\\d+=(.+)", RegexOption.IGNORE_CASE).find(text)
                 if (match != null) return match.groupValues[1].trim()
             } else if ((lowerUrl.endsWith(".m3u") || lowerUrl.contains(".m3u?")) && !lowerUrl.endsWith(".m3u8")) {
-                val (conn, _) = openUpstreamConnection(url, false, null)
+                val (conn, _) = openUpstreamConnection(current, false, null)
                 val text = conn.inputStream.bufferedReader().readText()
                 conn.disconnect()
                 for (line in text.lines()) {
@@ -1118,10 +1250,109 @@ class PlaybackService : Service() {
                 }
             }
         } catch (e: Exception) { }
-        return url
+        return current
     }
+
+    private fun applyCompressorSettings() {
+        if (streamHandle == 0) return
+        val enabled = SettingsManager(this).volumeNormalization
+        if (!enabled) {
+            if (compressorDspHandle != 0) {
+                BASS.BASS_ChannelRemoveDSP(streamHandle, compressorDspHandle)
+                compressorDspHandle = 0
+            }
+            return
+        }
+        if (compressorDspHandle != 0) return
+
+        val info = BASS.BASS_CHANNELINFO()
+        val hasInfo = BASS.BASS_ChannelGetInfo(streamHandle, info)
+        val isFloat = hasInfo && ((info.flags and BASS.BASS_SAMPLE_FLOAT) != 0)
+        val sampleRate = if (hasInfo && info.freq > 0) info.freq.toDouble() else 44100.0
+        val channels = if (hasInfo && info.chans > 0) info.chans else 2
+
+        // Match Windows CompressorManager: +4 dB makeup gain, -18 dBFS threshold, 4:1 ratio, 10 ms attack, 200 ms release
+        val attackCoeff = Math.exp(-1.0 / (0.010 * sampleRate)).toFloat()
+        val releaseCoeff = Math.exp(-1.0 / (0.200 * sampleRate)).toFloat()
+        val threshold = 0.12589254f // 10^(-18/20)
+        val makeupGain = 1.5848932f // 10^(4/20)
+        val slope = 0.75f // 1 - 1/4
+
+        var envelope = 0f
+        val dspProc = object : BASS.DSPPROC {
+            override fun DSPPROC(handle: Int, channel: Int, buffer: ByteBuffer?, length: Int, user: Any?) {
+                if (buffer == null || length <= 0) return
+                buffer.order(ByteOrder.LITTLE_ENDIAN)
+                if (isFloat) {
+                    val fb = buffer.asFloatBuffer()
+                    val totalFloats = length / 4
+                    var i = 0
+                    while (i < totalFloats) {
+                        var framePeak = 0f
+                        val endC = minOf(i + channels, totalFloats)
+                        for (c in i until endC) {
+                            val v = Math.abs(fb.get(c))
+                            if (v > framePeak) framePeak = v
+                        }
+                        envelope = if (framePeak > envelope) {
+                            attackCoeff * envelope + (1f - attackCoeff) * framePeak
+                        } else {
+                            releaseCoeff * envelope + (1f - releaseCoeff) * framePeak
+                        }
+                        var gain = makeupGain
+                        if (envelope > threshold) {
+                            val overRatio = envelope / threshold
+                            val targetRatio = Math.pow(overRatio.toDouble(), (1.0 - slope)).toFloat()
+                            gain *= (threshold * targetRatio) / envelope
+                        }
+                        for (c in i until endC) {
+                            var outVal = fb.get(c) * gain
+                            if (outVal > 0.95f) outVal = 0.95f + 0.045f * Math.tanh(((outVal - 0.95f) / 0.045f).toDouble()).toFloat()
+                            else if (outVal < -0.95f) outVal = -0.95f + 0.045f * Math.tanh(((outVal + 0.95f) / 0.045f).toDouble()).toFloat()
+                            fb.put(c, outVal.coerceIn(-1f, 1f))
+                        }
+                        i += channels
+                    }
+                } else {
+                    val sb = buffer.asShortBuffer()
+                    val totalShorts = length / 2
+                    var i = 0
+                    while (i < totalShorts) {
+                        var framePeak = 0f
+                        val endC = minOf(i + channels, totalShorts)
+                        for (c in i until endC) {
+                            val v = Math.abs(sb.get(c) / 32768f)
+                            if (v > framePeak) framePeak = v
+                        }
+                        envelope = if (framePeak > envelope) {
+                            attackCoeff * envelope + (1f - attackCoeff) * framePeak
+                        } else {
+                            releaseCoeff * envelope + (1f - releaseCoeff) * framePeak
+                        }
+                        var gain = makeupGain
+                        if (envelope > threshold) {
+                            val overRatio = envelope / threshold
+                            val targetRatio = Math.pow(overRatio.toDouble(), (1.0 - slope)).toFloat()
+                            gain *= (threshold * targetRatio) / envelope
+                        }
+                        for (c in i until endC) {
+                            var outVal = (sb.get(c) / 32768f) * gain
+                            if (outVal > 0.95f) outVal = 0.95f + 0.045f * Math.tanh(((outVal - 0.95f) / 0.045f).toDouble()).toFloat()
+                            else if (outVal < -0.95f) outVal = -0.95f + 0.045f * Math.tanh(((outVal + 0.95f) / 0.045f).toDouble()).toFloat()
+                            val intSample = (outVal * 32767f).toInt().coerceIn(-32768, 32767)
+                            sb.put(c, intSample.toShort())
+                        }
+                        i += channels
+                    }
+                }
+            }
+        }
+        compressorDspHandle = BASS.BASS_ChannelSetDSP(streamHandle, dspProc, null, 10)
+    }
+
     private fun applyEqualizerSettings() {
         if (streamHandle == 0) return
+        applyCompressorSettings()
         val sp = getSharedPreferences("radio_prefs", Context.MODE_PRIVATE)
         val enabled = sp.getBoolean("eq_enabled", false)
         
@@ -1233,6 +1464,20 @@ class PlaybackService : Service() {
                 }
             }
 
+            // 4. Fallback: re-resolve HTTP redirects once on timeout / open failure (e.g. StreamTheWorld / CDN token)
+            if (createdHandle == 0 && reqId == playRequestId.get()) {
+                val firstErr = BASS.BASS_ErrorGetCode()
+                if (firstErr == 40 || firstErr == 2 || firstErr == 41 || firstErr == 37) {
+                    val retriedUrl = resolveStreamUrl(urlToPlay, followHttpRedirects = true)
+                    if (retriedUrl.isNotBlank() && reqId == playRequestId.get()) {
+                        createdHandle = tryCreateStream(buildProxyUrl(retriedUrl))
+                        if (createdHandle == 0 && reqId == playRequestId.get()) {
+                            createdHandle = tryCreateStream(retriedUrl)
+                        }
+                    }
+                }
+            }
+
             // If a newer station was requested while we were trying URLs:
             if (reqId != playRequestId.get()) {
                 if (createdHandle != 0) {
@@ -1276,7 +1521,7 @@ class PlaybackService : Service() {
                     BASS.BASS_ChannelStop(streamHandle)
                     BASS.BASS_StreamFree(streamHandle)
                     streamHandle = 0
-                    eqFxHandles.fill(0)
+                    eqFxHandles.fill(0); compressorDspHandle = 0
                 }
 
                 streamHandle = createdHandle
