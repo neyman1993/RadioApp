@@ -73,6 +73,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabBarScroll: HorizontalScrollView
     private lateinit var tabBarLayout: LinearLayout
     private lateinit var btnInlineSearch: Button
+    private lateinit var btnSortStations: Button
+    private var currentStationSort = "name_asc"
     private var swipeStartX = 0f
     private var swipeStartY = 0f
     private var swipeStartTime = 0L
@@ -763,7 +765,7 @@ class MainActivity : AppCompatActivity() {
                     val q = s?.toString() ?: ""
                     when (currentMode) {
                         "COUNTRIES" -> filterCountries(q)
-                        "STATIONS_OF_COUNTRY" -> filterStations(q)
+                        "STATIONS_OF_COUNTRY", "STATIONS_OF_GENRE", "TOP_STATIONS", "SEARCH_RESULTS" -> filterStations(q)
                         "CUSTOM_STATIONS" -> filterCustomStations(q)
                     }
                 }
@@ -778,8 +780,15 @@ class MainActivity : AppCompatActivity() {
                 if (q.isNotEmpty()) fetchStations(q, isSearch = true)
             }
         }
+        btnSortStations = Button(this).apply {
+            text = getStr("Сортировка", "Sıralama", "Sort", "Sıralama")
+            isAllCaps = false
+            visibility = View.GONE
+            setOnClickListener { showStationSortDialog() }
+        }
         countrySearchLayout.addView(countrySearchEdit)
         countrySearchLayout.addView(btnInlineSearch)
+        countrySearchLayout.addView(btnSortStations)
         mainLayout.addView(countrySearchLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         mainLayout.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         mainLayout.addView(settingsScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -1094,6 +1103,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateUIForMode() {
         countrySearchLayout.visibility = View.GONE
         btnInlineSearch.visibility = View.GONE
+        btnSortStations.visibility = View.GONE
         val tabsOn = settings.tabsModeEnabled
         when (currentMode) {
             "MAIN_MENU" -> { 
@@ -1112,10 +1122,13 @@ class MainActivity : AppCompatActivity() {
             "SEARCH_RESULTS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE
+                countrySearchLayout.visibility = View.VISIBLE
+                btnSortStations.visibility = View.VISIBLE
                 if (tabsOn) {
-                    countrySearchLayout.visibility = View.VISIBLE
                     btnInlineSearch.visibility = View.VISIBLE
                     countrySearchEdit.hint = getStr("Поиск по названию...", "İsimle ara...")
+                } else {
+                    countrySearchEdit.hint = getStr("Поиск станции...", "İstasyon ara...")
                 }
                 supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = if (tabsOn) getTabTitle("SEARCH") else getStr("Результаты поиска", "Arama Sonuçları") 
@@ -1136,19 +1149,24 @@ class MainActivity : AppCompatActivity() {
             "STATIONS_OF_COUNTRY" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
                 miniPlayerLayout.visibility = View.VISIBLE; countrySearchLayout.visibility = View.VISIBLE
+                btnSortStations.visibility = View.VISIBLE
                 countrySearchEdit.hint = getStr("Поиск станции...", "İstasyon ara...")
                 supportActionBar?.setDisplayHomeAsUpEnabled(true)
                 supportActionBar?.title = currentCountryName 
             }
             "STATIONS_OF_GENRE" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
-                miniPlayerLayout.visibility = View.VISIBLE
+                miniPlayerLayout.visibility = View.VISIBLE; countrySearchLayout.visibility = View.VISIBLE
+                btnSortStations.visibility = View.VISIBLE
+                countrySearchEdit.hint = getStr("Поиск станции...", "İstasyon ara...")
                 supportActionBar?.setDisplayHomeAsUpEnabled(true)
                 supportActionBar?.title = currentGenreName 
             }
             "TOP_STATIONS" -> { 
                 navScroll.visibility = View.GONE; navLayout.visibility = View.GONE; listView.visibility = View.VISIBLE; settingsScroll.visibility = View.GONE
-                miniPlayerLayout.visibility = View.VISIBLE
+                miniPlayerLayout.visibility = View.VISIBLE; countrySearchLayout.visibility = View.VISIBLE
+                btnSortStations.visibility = View.VISIBLE
+                countrySearchEdit.hint = getStr("Поиск станции...", "İstasyon ara...")
                 supportActionBar?.setDisplayHomeAsUpEnabled(!tabsOn)
                 supportActionBar?.title = getStr("Популярные станции", "Popüler İstasyonlar") 
             }
@@ -3574,7 +3592,8 @@ private fun showSearchDialog() {
                 allLoadedStations.clear()
                 allLoadedStations.addAll(list)
                 runOnUiThread {
-                    updateList(stations.map { it.name })
+                    currentStationSort = "name_asc"
+                    applyStationSortAndFilter("")
                     val stCount = stations.size
                     listView.announceForAccessibility(getStr("Найдено $stCount станций в локальной базе", "Yerel veritabanında $stCount istasyon bulundu", "Found $stCount stations in local database", "Yerli bazada $stCount stansiya tapıldı"))
                 }
@@ -3606,10 +3625,11 @@ private fun showSearchDialog() {
                 allLoadedStations.clear()
                 allLoadedStations.addAll(stations)
                 runOnUiThread { 
-                    if (currentMode == "STATIONS_OF_COUNTRY") {
+                    currentStationSort = "name_asc"
+                    if (currentMode == "STATIONS_OF_COUNTRY" || currentMode == "STATIONS_OF_GENRE" || currentMode == "TOP_STATIONS") {
                         countrySearchEdit.setText("")
                     }
-                    updateList(stations.map { it.name }) 
+                    applyStationSortAndFilter("")
                     val stCount = stations.size; listView.announceForAccessibility(getStr("Загружено $stCount станций", "$stCount istasyon yüklendi", "Loaded $stCount stations", "$stCount stansiya yükləndi"))
                 }
             } catch (e: Exception) {}
@@ -3762,18 +3782,102 @@ private fun showSearchDialog() {
             updateList(countries)
         }
     }
-    private fun filterStations(query: String) {
-        if (query.isEmpty()) {
-            stations.clear()
-            stations.addAll(allLoadedStations)
-            updateList(stations.map { it.name })
+    private fun getPrimaryGenre(st: Station): String {
+        val rawTags = st.tags.split(",").map { it.trim().lowercase(Locale.US) }.filter { it.isNotEmpty() }
+        if (rawTags.isEmpty()) return ""
+        val chosen = rawTags.firstOrNull { it in MAIN_GENRES } ?: rawTags.first()
+        return if (settings.translateCatalogNames) {
+            CatalogTranslations.translateGenre(chosen, currentLang, true)
+        } else {
+            chosen.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
+        }
+    }
+
+    private fun getTranslatedCountry(st: Station): String {
+        val raw = st.country.trim()
+        if (raw.isEmpty()) return ""
+        return CatalogTranslations.translateCountry(raw, currentLang, settings.translateCatalogNames)
+    }
+
+    private fun formatStationListItem(st: Station): String {
+        return when (currentStationSort) {
+            "genre_asc" -> {
+                val g = getPrimaryGenre(st)
+                if (g.isNotEmpty()) "${st.name} ($g)" else st.name
+            }
+            "country_asc" -> {
+                val c = getTranslatedCountry(st)
+                if (c.isNotEmpty()) "${st.name} ($c)" else st.name
+            }
+            "bitrate_desc" -> {
+                if (st.bitrate > 0) "${st.name} (${st.bitrate} kbps)" else st.name
+            }
+            else -> st.name
+        }
+    }
+
+    private fun applyStationSortAndFilter(query: String = countrySearchEdit.text?.toString() ?: "") {
+        val baseList = if (query.isEmpty()) {
+            allLoadedStations
         } else {
             val lowerQuery = query.lowercase(Locale.getDefault())
-            val filtered = allLoadedStations.filter { it.name.lowercase(Locale.getDefault()).contains(lowerQuery) }
-            stations.clear()
-            stations.addAll(filtered)
-            updateList(stations.map { it.name })
+            allLoadedStations.filter {
+                it.name.lowercase(Locale.getDefault()).contains(lowerQuery) ||
+                    it.tags.lowercase(Locale.getDefault()).contains(lowerQuery) ||
+                    it.country.lowercase(Locale.getDefault()).contains(lowerQuery)
+            }
         }
+        val sortedList = when (currentStationSort) {
+            "name_desc" -> baseList.sortedByDescending { it.name.lowercase(Locale.getDefault()) }
+            "bitrate_desc" -> baseList.sortedWith(
+                compareByDescending<Station> { it.bitrate }
+                    .thenBy { it.name.lowercase(Locale.getDefault()) }
+            )
+            "popularity_desc" -> baseList.sortedWith(
+                compareByDescending<Station> { it.popularity }
+                    .thenBy { it.name.lowercase(Locale.getDefault()) }
+            )
+            "genre_asc" -> baseList.sortedWith(
+                compareBy<Station> { getPrimaryGenre(it).ifEmpty { "\uFFFF" }.lowercase(Locale.getDefault()) }
+                    .thenBy { it.name.lowercase(Locale.getDefault()) }
+            )
+            "country_asc" -> baseList.sortedWith(
+                compareBy<Station> { getTranslatedCountry(it).ifEmpty { "\uFFFF" }.lowercase(Locale.getDefault()) }
+                    .thenBy { it.name.lowercase(Locale.getDefault()) }
+            )
+            else -> baseList.sortedBy { it.name.lowercase(Locale.getDefault()) }
+        }
+        stations.clear()
+        stations.addAll(sortedList)
+        updateList(stations.map { formatStationListItem(it) })
+    }
+
+    private fun showStationSortDialog() {
+        val sortKeys = arrayOf("name_asc", "name_desc", "bitrate_desc", "popularity_desc", "genre_asc", "country_asc")
+        val sortLabels = arrayOf(
+            getStr("По названию (А–Я) — по умолчанию", "Ada göre (A-Z) — varsayılan", "By name (A-Z) — default", "Ada görə (A-Z) — standart"),
+            getStr("По названию (Я–А)", "Ada göre (Z-A)", "By name (Z-A)", "Ada görə (Z-A)"),
+            getStr("По битрейту (убывание)", "Bit hızına göre (yüksekten düşüğe)", "By bitrate (highest first)", "Bit sürətinə görə (yüksəkdən aşağı)"),
+            getStr("По популярности", "Popülerliğe göre", "By popularity", "Populyarlığa görə"),
+            getStr("По жанру (А–Я)", "Türe göre (A-Z)", "By genre (A-Z)", "Janra görə (A-Z)"),
+            getStr("По стране (А–Я)", "Ülkeye göre (A-Z)", "By country (A-Z)", "Ölkəyə görə (A-Z)")
+        )
+        val checkedIdx = sortKeys.indexOf(currentStationSort).let { if (it >= 0) it else 0 }
+        AlertDialog.Builder(this)
+            .setTitle(getStr("Сортировка станций", "İstasyon Sıralaması", "Sort Stations", "Stansiyaların sıralanması"))
+            .setSingleChoiceItems(sortLabels, checkedIdx) { dialog, which ->
+                currentStationSort = sortKeys[which]
+                btnSortStations.contentDescription = getStr("Сортировка: ", "Sıralama: ", "Sort: ", "Sıralama: ") + sortLabels[which]
+                applyStationSortAndFilter()
+                listView.announceForAccessibility(getStr("Сортировка: ", "Sıralama: ", "Sorted: ", "Sıralama: ") + sortLabels[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(getStr("Отмена", "İptal", "Cancel", "Ləğv et"), null)
+            .show()
+    }
+
+    private fun filterStations(query: String) {
+        applyStationSortAndFilter(query)
     }
 
     private fun filterCustomStations(query: String) {
@@ -3804,8 +3908,9 @@ private fun showSearchDialog() {
                 allLoadedStations.clear()
                 allLoadedStations.addAll(list)
                 runOnUiThread {
+                    currentStationSort = "name_asc"
                     countrySearchEdit.setText("")
-                    updateList(stations.map { it.name })
+                    applyStationSortAndFilter("")
                     val stCount = stations.size
                     listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
                 }
@@ -3828,7 +3933,9 @@ private fun showSearchDialog() {
                 allLoadedStations.clear()
                 allLoadedStations.addAll(list)
                 runOnUiThread {
-                    updateList(stations.map { it.name })
+                    currentStationSort = "name_asc"
+                    countrySearchEdit.setText("")
+                    applyStationSortAndFilter("")
                     val stCount = stations.size
                     listView.announceForAccessibility(getStr("Загружено $stCount станций из локальной базы", "Yerel veritabanından $stCount istasyon yüklendi", "Loaded $stCount stations from local database", "Yerli bazadan $stCount stansiya yükləndi"))
                 }

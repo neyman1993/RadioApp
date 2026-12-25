@@ -45,33 +45,33 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.14' || 'v2.14' }}
-        name: "Radio Player (Android) v2.14"
+        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.15' || 'v2.15' }}
+        name: "Radio Player (Android) v2.15"
         make_latest: ${{ github.repository == 'neyman1993/radio_player' && 'false' || 'true' }}
         body: |
           [lang:ru]
-          ### Что нового в версии 2.14 (Android):
-          - Переход на единый репозиторий `neyman1993/radio_player` (где теперь публикуются релизы для Windows и Android)
-          - Улучшена проверка обновлений: приложение фильтрует релизы по `.apk` и не зависит от обновлений Windows-версии
-          - Обновлён раздел «О программе» (версия 2.14, сборка 25)
+          ### Что нового в версии 2.15 (Android):
+          - Добавлена кнопка «Сортировка» в списках станций (страны, жанры, популярные, поиск) с отметкой активного пункта: по названию (А–Я, по умолчанию), по названию (Я–А), по битрейту, по популярности, по жанру и по стране
+          - При сортировке по жанру, стране или битрейту в списке отображается соответствующая метка для удобного чтения в TalkBack
+          - Обновлён раздел «О программе» (версия 2.15, сборка 26)
 
           [lang:tr]
-          ### Sürüm 2.14 yenilikleri (Android):
-          - Windows ve Android sürümlerinin birlikte yayınlandığı ortak `neyman1993/radio_player` deposuna geçildi
-          - Güncelleme denetimi iyileştirildi: uygulama yalnızca `.apk` dosyası içeren Android sürümlerini kontrol eder
-          - Hakkında bölümü güncellendi (2.14, Yapı 25)
+          ### Sürüm 2.15 yenilikleri (Android):
+          - İstasyon listelerine (ülkeler, türler, popüler, arama) seçili öğeyi işaretleyen «Sıralama» düğmesi eklendi: ada göre (A-Z, varsayılan), ada göre (Z-A), bit hızına göre, popülerliğe göre, türe göre ve ülkeye göre
+          - Türe, ülkeye veya bit hızına göre sıralamada TalkBack ile kolay takip için istasyon yanında ilgili bilgi gösterilir
+          - Hakkında bölümü güncellendi (2.15, Yapı 26)
 
           [lang:en]
-          ### What's new in v2.14 (Android):
-          - Migrated updates to the unified `neyman1993/radio_player` repository (hosting both Windows and Android releases)
-          - Improved update checker: filters releases for `.apk` assets independently from Windows releases
-          - Updated About section (v2.14, Build 25)
+          ### What's new in v2.15 (Android):
+          - Added a «Sort» button to station lists (countries, genres, top, search) with checked active selection: by name (A-Z, default), name (Z-A), bitrate, popularity, genre, and country
+          - When sorted by genre, country, or bitrate, the list displays the corresponding label for clear TalkBack navigation
+          - Updated About section (v2.15, Build 26)
 
           [lang:az]
-          ### 2.14 versiyasındakı yeniliklər (Android):
-          - Windows və Android versiyalarının birlikdə yayımlandığı vahid `neyman1993/radio_player` deposuna keçid edildi
-          - Yeniləmə yoxlanışı təkmilləşdirildi: tətbiq yalnız `.apk` faylı olan Android buraxılışlarını yoxlayır
-          - «Proqram haqqında» bölməsi yeniləndi (2.14, Quruluş 25)
+          ### 2.15 versiyasındakı yeniliklər (Android):
+          - Stansiya siyahılarına (ölkələr, janrlar, populyar, axtarış) aktiv seçimi işarələyən «Sıralama» düyməsi əlavə edildi: ada görə (A-Z, standart), ada görə (Z-A), bit sürətinə görə, populyarlığa görə, janra görə və ölkəyə görə
+          - Janr, ölkə və ya bit sürətinə görə sıralamada TalkBack ilə rahat oxumaq üçün stansiyanın yanında müvafiq məlumat göstərilir
+          - «Proqram haqqında» bölməsi yeniləndi (2.15, Quruluş 26)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

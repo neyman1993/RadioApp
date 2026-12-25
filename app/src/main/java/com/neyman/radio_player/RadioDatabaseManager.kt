@@ -33,7 +33,7 @@ object RadioDatabaseManager {
         val votes: Int = 0,
         val homepage: String = ""
     ) {
-        fun toStation(): Station = Station(name, url, country, homepage)
+        fun toStation(): Station = Station(name, url, country, homepage, tags, bitrate, clickCount + votes)
     }
 
     data class DatabaseStats(
