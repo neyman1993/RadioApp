@@ -559,25 +559,25 @@ object LocalizationData {
         return when (lang) {
             "tr" -> AboutData(
                 appName = "Radio Player",
-                version = "2.13 (Yapı 24)",
+                version = "2.14 (Yapı 25)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — dünyanın dört bir yanından binlerce çevrimiçi radyo istasyonunu dinlemek için hızlı, hafif ve tamamen erişilebilir bir uygulamadır. Yüksek kaliteli BASS ses motoru, 5 bantlı ekolayzer, yayın kaydı, uyku zamanlayıcısı, yerel çevrimdışı radyo veritabanı desteği ve görme engelli kullanıcılar (TalkBack) için tam optimizasyon içerir."
             )
             "en" -> AboutData(
                 appName = "Radio Player",
-                version = "2.13 (Build 24)",
+                version = "2.14 (Build 25)",
                 developer = "Neyman Agayev",
                 description = "Radio Player is a fast, lightweight, and fully accessible application for listening to thousands of online radio stations worldwide. It features high-fidelity BASS audio playback, a 5-band equalizer, audio recording, a sleep timer, an offline radio database, and full optimization for visually impaired users (TalkBack)."
             )
             "az" -> AboutData(
                 appName = "Radio Player",
-                version = "2.13 (Quruluş 24)",
+                version = "2.14 (Quruluş 25)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — BASS səs mühərriki, 5 zolaqlı ekvalayzer, efirin yazılması, yuxu taymeri, oflayn radio verilənlər bazası və görmə imkanı məhdud istifadəçilər (TalkBack) üçün tam optimizasiya ilə dünyanın hər yerindən minlərlə onlayn radio stansiyasını dinləmək üçün sürətli, yüngül və tam əlçatan tətbiqdir."
             )
             else -> AboutData(
                 appName = "Radio Player",
-                version = "2.13 (сборка 24)",
+                version = "2.14 (сборка 25)",
                 developer = "Neyman Agayev",
                 description = "Radio Player — быстрое, лёгкое и полностью доступное приложение для прослушивания тысяч онлайн-радиостанций со всего мира. Включает высококачественный BASS аудиодвижок, 5-полосный эквалайзер, запись эфира, таймер сна, автономную базу радиостанций и глубокую оптимизацию для людей с нарушением зрения (TalkBack)."
             )

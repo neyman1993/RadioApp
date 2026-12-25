@@ -10,7 +10,7 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 object UpdateManager {
-    private const val LATEST_RELEASE_API = "https://api.github.com/repos/neyman1993/RadioApp/releases/latest"
+    private const val RELEASES_API = "https://api.github.com/repos/neyman1993/radio_player/releases?per_page=15"
 
     data class UpdateInfo(
         val version: String,
@@ -83,7 +83,7 @@ object UpdateManager {
         thread {
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                conn = (URL(RELEASES_API).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10000
                     readTimeout = 10000
                     setRequestProperty("User-Agent", "RadioPlayer-Android")
@@ -95,41 +95,49 @@ object UpdateManager {
                     return@thread
                 }
                 val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val json = JSONObject(body)
-                val tagName = json.optString("tag_name", "").trim()
-                val remoteVersion = tagName.removePrefix("v").removePrefix("V")
+                val releases = org.json.JSONArray(body)
                 val currentVersion = getCurrentVersionName(context)
 
-                if (remoteVersion.isEmpty() || !isNewerVersion(remoteVersion, currentVersion)) {
-                    onResult(null, null)
-                    return@thread
-                }
+                for (rIdx in 0 until releases.length()) {
+                    val json = releases.getJSONObject(rIdx)
+                    if (json.optBoolean("draft", false) || json.optBoolean("prerelease", false)) continue
 
-                val releaseTitle = json.optString("name", "Radio Player v$remoteVersion")
-                val releaseNotes = json.optString("body", "").trim()
-                val htmlUrl = json.optString("html_url", "https://github.com/neyman1993/RadioApp/releases/latest")
-                var apkUrl = ""
-                var apkSize = 0L
-
-                val assets = json.optJSONArray("assets")
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        val assetName = asset.optString("name", "")
-                        if (assetName.endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = asset.optString("browser_download_url", "")
-                            apkSize = asset.optLong("size", 0L)
-                            break
+                    var apkUrl = ""
+                    var apkSize = 0L
+                    val assets = json.optJSONArray("assets")
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val asset = assets.getJSONObject(i)
+                            val assetName = asset.optString("name", "")
+                            if (assetName.endsWith(".apk", ignoreCase = true)) {
+                                apkUrl = asset.optString("browser_download_url", "")
+                                apkSize = asset.optLong("size", 0L)
+                                break
+                            }
                         }
                     }
-                }
+                    if (apkUrl.isEmpty()) continue
 
-                if (apkUrl.isEmpty()) {
-                    onResult(null, "APK asset not found")
+                    val tagName = json.optString("tag_name", "").trim()
+                    val remoteVersion = tagName
+                        .removePrefix("android-")
+                        .removePrefix("ANDROID-")
+                        .removePrefix("v")
+                        .removePrefix("V")
+
+                    if (remoteVersion.isEmpty() || !isNewerVersion(remoteVersion, currentVersion)) {
+                        onResult(null, null)
+                        return@thread
+                    }
+
+                    val releaseTitle = json.optString("name", "Radio Player v$remoteVersion")
+                    val releaseNotes = json.optString("body", "").trim()
+                    val htmlUrl = json.optString("html_url", "https://github.com/neyman1993/radio_player/releases")
+                    onResult(UpdateInfo(remoteVersion, releaseTitle, releaseNotes, apkUrl, apkSize, htmlUrl), null)
                     return@thread
                 }
 
-                onResult(UpdateInfo(remoteVersion, releaseTitle, releaseNotes, apkUrl, apkSize, htmlUrl), null)
+                onResult(null, null)
             } catch (e: Exception) {
                 onResult(null, e.localizedMessage ?: e.toString())
             } finally {
