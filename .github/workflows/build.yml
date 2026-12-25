@@ -45,29 +45,29 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.16' || 'v2.16' }}
-        name: "Radio Player (Android) v2.16"
+        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.17' || 'v2.17' }}
+        name: "Radio Player (Android) v2.17"
         make_latest: ${{ github.repository == 'neyman1993/radio_player' && 'false' || 'true' }}
         body: |
           [lang:ru]
-          ### Что нового в версии 2.16 (Android):
-          - Умное окно обновлений: при пропуске нескольких версий теперь показывается список изменений сразу за все пропущенные версии
-          - Обновлён раздел «О программе» (версия 2.16, сборка 27)
+          ### Что нового в версии 2.17 (Android):
+          - Исправлено отображение станций в разделах стран, жанров и поиска
+          - Обновлён раздел «О программе» (версия 2.17, сборка 28)
 
           [lang:tr]
-          ### Sürüm 2.16 yenilikleri (Android):
-          - Akıllı güncelleme penceresi: birden fazla sürüm atlandığında artık aradaki tüm sürümlerin yenilikleri birlikte gösterilir
-          - Hakkında bölümü güncellendi (2.16, Yapı 27)
+          ### Sürüm 2.17 yenilikleri (Android):
+          - Ülkeler, türler ve arama bölümlerinde istasyonların görüntülenmesi düzeltildi
+          - Hakkında bölümü güncellendi (2.17, Yapı 28)
 
           [lang:en]
-          ### What's new in v2.16 (Android):
-          - Smart update dialog: when skipping multiple versions, release notes for all missed versions are now combined and displayed together
-          - Updated About section (v2.16, Build 27)
+          ### What's new in v2.17 (Android):
+          - Fixed station display in countries, genres, and search lists
+          - Updated About section (v2.17, Build 28)
 
           [lang:az]
-          ### 2.16 versiyasındakı yeniliklər (Android):
-          - Ağıllı yeniləmə pəncərəsi: bir neçə versiya buraxıldıqda artıq bütün buraxılmış versiyaların yenilikləri birlikdə göstərilir
-          - «Proqram haqqında» bölməsi yeniləndi (2.16, Quruluş 27)
+          ### 2.17 versiyasındakı yeniliklər (Android):
+          - Ölkələr, janrlar və axtarış bölmələrində stansiyaların göstərilməsi düzəldildi
+          - «Proqram haqqında» bölməsi yeniləndi (2.17, Quruluş 28)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

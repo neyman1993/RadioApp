@@ -1043,7 +1043,7 @@ class MainActivity : AppCompatActivity() {
                 if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
                     stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
                     thread {
-                        val list = RadioDatabaseManager.getPopularStations(this, 100, settings.minBitrate, settings.hideDuplicates)
+                        val list = RadioDatabaseManager.getPopularStations(this, 100, 0, settings.hideDuplicates)
                         stations.clear()
                         stations.addAll(list)
                         allLoadedStations.clear()
@@ -3163,7 +3163,7 @@ class MainActivity : AppCompatActivity() {
         if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             Toast.makeText(this, getStr("Экспорт станций...", "İstasyonlar dışa aktarılıyor..."), Toast.LENGTH_SHORT).show()
             thread {
-                val countryStations = RadioDatabaseManager.getStationsByCountry(this, country, settings.minBitrate, settings.hideDuplicates)
+                val countryStations = RadioDatabaseManager.getStationsByCountry(this, country, 0, settings.hideDuplicates)
                 if (countryStations.isNotEmpty()) {
                     m3uExportData = buildM3uString(countryStations)
                     val safeFileName = "${country.replace(Regex("[^a-zA-Z0-9.-]"), "_")}_stations.m3u"
@@ -3586,7 +3586,7 @@ private fun showSearchDialog() {
         if (isSearch && settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             stationNameText.announceForAccessibility(getStr("Поиск...", "Aranıyor..."))
             thread {
-                val list = RadioDatabaseManager.searchStations(this, endpoint, settings.minBitrate, settings.hideDuplicates)
+                val list = RadioDatabaseManager.searchStations(this, endpoint, 0, settings.hideDuplicates)
                 stations.clear()
                 stations.addAll(list)
                 allLoadedStations.clear()
@@ -3617,10 +3617,10 @@ private fun showSearchDialog() {
                 
                 stations.clear()
                 for (o in rawList) {
-                    if (o.optInt("bitrate", 0) < settings.minBitrate) continue
                     val url = if (o.optString("url_resolved").isNotEmpty()) o.optString("url_resolved") else o.optString("url")
                     if (url.isNotEmpty()) stations.add(Station.fromJson(o))
                 }
+                AppLogger.log(this@MainActivity, "Catalog", "Loaded $endpoint: raw=${res.length()}, shown=${stations.size}")
                 stations.sortBy { it.name.lowercase(Locale.getDefault()) }
                 allLoadedStations.clear()
                 allLoadedStations.addAll(stations)
@@ -3902,7 +3902,7 @@ private fun showSearchDialog() {
         if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
             thread {
-                val list = RadioDatabaseManager.getStationsByCountry(this, country, settings.minBitrate, settings.hideDuplicates)
+                val list = RadioDatabaseManager.getStationsByCountry(this, country, 0, settings.hideDuplicates)
                 stations.clear()
                 stations.addAll(list)
                 allLoadedStations.clear()
@@ -3927,7 +3927,7 @@ private fun showSearchDialog() {
         if (settings.localDatabaseEnabled && RadioDatabaseManager.hasDatabase(this)) {
             stationNameText.announceForAccessibility(getStr("Загрузка...", "Yükleniyor..."))
             thread {
-                val list = RadioDatabaseManager.getStationsByGenre(this, genre, settings.minBitrate, settings.hideDuplicates)
+                val list = RadioDatabaseManager.getStationsByGenre(this, genre, 0, settings.hideDuplicates)
                 stations.clear()
                 stations.addAll(list)
                 allLoadedStations.clear()
