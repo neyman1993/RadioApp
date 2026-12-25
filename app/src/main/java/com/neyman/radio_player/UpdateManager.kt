@@ -97,6 +97,17 @@ object UpdateManager {
                 val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val releases = org.json.JSONArray(body)
                 val currentVersion = getCurrentVersionName(context)
+                val lang = context.getSharedPreferences("radio_prefs", Context.MODE_PRIVATE)
+                    .getString("language", "system")
+                    ?.let { if (it == "system") java.util.Locale.getDefault().language.lowercase(java.util.Locale.ROOT) else it }
+                    ?: "ru"
+
+                var latestVersion = ""
+                var latestTitle = ""
+                var latestApkUrl = ""
+                var latestApkSize = 0L
+                var latestHtmlUrl = ""
+                val combinedNotes = StringBuilder()
 
                 for (rIdx in 0 until releases.length()) {
                     val json = releases.getJSONObject(rIdx)
@@ -126,18 +137,31 @@ object UpdateManager {
                         .removePrefix("V")
 
                     if (remoteVersion.isEmpty() || !isNewerVersion(remoteVersion, currentVersion)) {
-                        onResult(null, null)
-                        return@thread
+                        break
                     }
 
-                    val releaseTitle = json.optString("name", "Radio Player v$remoteVersion")
-                    val releaseNotes = json.optString("body", "").trim()
-                    val htmlUrl = json.optString("html_url", "https://github.com/neyman1993/radio_player/releases")
-                    onResult(UpdateInfo(remoteVersion, releaseTitle, releaseNotes, apkUrl, apkSize, htmlUrl), null)
-                    return@thread
+                    if (latestVersion.isEmpty()) {
+                        latestVersion = remoteVersion
+                        latestTitle = json.optString("name", "Radio Player v$remoteVersion")
+                        latestApkUrl = apkUrl
+                        latestApkSize = apkSize
+                        latestHtmlUrl = json.optString("html_url", "https://github.com/neyman1993/radio_player/releases")
+                    }
+
+                    val sectionNotes = extractLocalizedNotes(json.optString("body", ""), lang)
+                    if (sectionNotes.isNotEmpty()) {
+                        if (combinedNotes.isNotEmpty()) {
+                            combinedNotes.append("\n\n")
+                        }
+                        combinedNotes.append(sectionNotes)
+                    }
                 }
 
-                onResult(null, null)
+                if (latestVersion.isNotEmpty() && latestApkUrl.isNotEmpty()) {
+                    onResult(UpdateInfo(latestVersion, latestTitle, combinedNotes.toString(), latestApkUrl, latestApkSize, latestHtmlUrl), null)
+                } else {
+                    onResult(null, null)
+                }
             } catch (e: Exception) {
                 onResult(null, e.localizedMessage ?: e.toString())
             } finally {

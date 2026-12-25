@@ -45,33 +45,29 @@ jobs:
       if: success()
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.15' || 'v2.15' }}
-        name: "Radio Player (Android) v2.15"
+        tag_name: ${{ github.repository == 'neyman1993/radio_player' && 'android-v2.16' || 'v2.16' }}
+        name: "Radio Player (Android) v2.16"
         make_latest: ${{ github.repository == 'neyman1993/radio_player' && 'false' || 'true' }}
         body: |
           [lang:ru]
-          ### Что нового в версии 2.15 (Android):
-          - Добавлена кнопка «Сортировка» в списках станций (страны, жанры, популярные, поиск) с отметкой активного пункта: по названию (А–Я, по умолчанию), по названию (Я–А), по битрейту, по популярности, по жанру и по стране
-          - При сортировке по жанру, стране или битрейту в списке отображается соответствующая метка для удобного чтения в TalkBack
-          - Обновлён раздел «О программе» (версия 2.15, сборка 26)
+          ### Что нового в версии 2.16 (Android):
+          - Умное окно обновлений: при пропуске нескольких версий теперь показывается список изменений сразу за все пропущенные версии
+          - Обновлён раздел «О программе» (версия 2.16, сборка 27)
 
           [lang:tr]
-          ### Sürüm 2.15 yenilikleri (Android):
-          - İstasyon listelerine (ülkeler, türler, popüler, arama) seçili öğeyi işaretleyen «Sıralama» düğmesi eklendi: ada göre (A-Z, varsayılan), ada göre (Z-A), bit hızına göre, popülerliğe göre, türe göre ve ülkeye göre
-          - Türe, ülkeye veya bit hızına göre sıralamada TalkBack ile kolay takip için istasyon yanında ilgili bilgi gösterilir
-          - Hakkında bölümü güncellendi (2.15, Yapı 26)
+          ### Sürüm 2.16 yenilikleri (Android):
+          - Akıllı güncelleme penceresi: birden fazla sürüm atlandığında artık aradaki tüm sürümlerin yenilikleri birlikte gösterilir
+          - Hakkında bölümü güncellendi (2.16, Yapı 27)
 
           [lang:en]
-          ### What's new in v2.15 (Android):
-          - Added a «Sort» button to station lists (countries, genres, top, search) with checked active selection: by name (A-Z, default), name (Z-A), bitrate, popularity, genre, and country
-          - When sorted by genre, country, or bitrate, the list displays the corresponding label for clear TalkBack navigation
-          - Updated About section (v2.15, Build 26)
+          ### What's new in v2.16 (Android):
+          - Smart update dialog: when skipping multiple versions, release notes for all missed versions are now combined and displayed together
+          - Updated About section (v2.16, Build 27)
 
           [lang:az]
-          ### 2.15 versiyasındakı yeniliklər (Android):
-          - Stansiya siyahılarına (ölkələr, janrlar, populyar, axtarış) aktiv seçimi işarələyən «Sıralama» düyməsi əlavə edildi: ada görə (A-Z, standart), ada görə (Z-A), bit sürətinə görə, populyarlığa görə, janra görə və ölkəyə görə
-          - Janr, ölkə və ya bit sürətinə görə sıralamada TalkBack ilə rahat oxumaq üçün stansiyanın yanında müvafiq məlumat göstərilir
-          - «Proqram haqqında» bölməsi yeniləndi (2.15, Quruluş 26)
+          ### 2.16 versiyasındakı yeniliklər (Android):
+          - Ağıllı yeniləmə pəncərəsi: bir neçə versiya buraxıldıqda artıq bütün buraxılmış versiyaların yenilikləri birlikdə göstərilir
+          - «Proqram haqqında» bölməsi yeniləndi (2.16, Quruluş 27)
         files: radio_player.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
